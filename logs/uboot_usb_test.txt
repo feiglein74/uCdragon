@@ -1,0 +1,8 @@
+=== usb start
+Traceback (most recent call last):
+  File "<stdin>", line 9, in <module>
+  File "/home/feig/uCdragon/tools/uboot.py", line 44, in run
+    out = read_until(s, b'\n' + prompt, timeout, sink)
+  File "/home/feig/uCdragon/tools/uboot.py", line 30, in read_until
+    raise TimeoutError(f"{marker!r} nicht gesehen. Letzte Ausgabe: {buf[-300:]!r}")
+TimeoutError: b'\nU-Boot> ' nicht gesehen. Letzte Ausgabe: b'usb start\r\n(Re)start USB...\r\nUSB:   scanning bus for devices... 2 USB Device(s) found\r\n       scanning bus for storage devices... ERROR: CTL:TIMEOUT \r\nERROR: CTL:TIMEOUT \r\nERROR: CTL:TIMEOUT \r\nERROR: CTL:TIMEOUT \r\nERROR: CTL:TIMEOUT \r\nERROR: CTL:TIMEOUT \r\n'

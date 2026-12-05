@@ -1,0 +1,16 @@
+=== setenv ethaddr 02:9a:20:00:00:01
+Can't overwrite "ethaddr"
+=== printenv ethaddr
+ethaddr=11.22.33.44.55.66
+=== setenv autoload no
+
+=== dhcp
+Traceback (most recent call last):
+  File "/home/feig/uCdragon/tools/uboot.py", line 57, in <module>
+    print(run(s, c, prompt))
+          ~~~^^^^^^^^^^^^^^
+  File "/home/feig/uCdragon/tools/uboot.py", line 39, in run
+    out = read_until(s, b'\n' + prompt, timeout, sink)
+  File "/home/feig/uCdragon/tools/uboot.py", line 25, in read_until
+    raise TimeoutError(f"{marker!r} nicht gesehen. Letzte Ausgabe: {buf[-300:]!r}")
+TimeoutError: b'\nU-Boot> ' nicht gesehen. Letzte Ausgabe: b'cb0: link up, 100Mbps full-duplex (lpa: 0xc5e1)\r\nBOOTP broadcast 1\r\nBOOTP broadcast 2\r\nBOOTP broadcast 3\r\nBOOTP broadcast 4\r\nBOOTP broadcast 5\r\nBOOTP broadcast 6\r\nBOOTP broadcast 7\r\nBOOTP broadcast 8\r\nBOOTP broadcast 9\r\nBOOTP broadcast 10\r\nBOOTP broadcast 11\r\nBOOTP broadcast 12\r\nBOOTP broadcast 13\r\n'

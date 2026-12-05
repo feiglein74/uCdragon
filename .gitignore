@@ -1,0 +1,22 @@
+# Buildroot-Quellbaum (eigenes Git, 12 GB) – Version steht in README.md
+/buildroot/
+
+# Privater SSH-Schlüssel und known_hosts fürs Board
+/keys/
+
+# Original-Fotos mit GPS-Metadaten (bereinigte Kopien in docs/fotos/)
+/*.jpg
+
+# Hersteller-Firmware-Sicherung bleibt lokal (nur Prüfsummen im Repo)
+/backup/*.bin
+
+# Build-Ergebnisse / TFTP
+/tftp/
+/flash/uImage-*
+
+# Große Build-Logs und Netzwerk-Mitschnitte (Geräte im Heimnetz)
+/logs/buildroot_build*.log
+/logs/tcpdump_*.txt
+
+__pycache__/
+*.pyc

@@ -1,0 +1,4 @@
+#!/bin/sh
+# SSH zum Board mit Projekt-Schlüssel. Verwendung: tools/bssh [befehl]   (Board-IP über UCD_IP, Standard 10.0.0.190)
+D=$(cd "$(dirname "$0")/.." && pwd)
+exec ssh -i "$D/keys/ucdragon_ed25519" -o UserKnownHostsFile="$D/keys/known_hosts" -o StrictHostKeyChecking=accept-new root@"${UCD_IP:-10.0.0.190}" "$@"

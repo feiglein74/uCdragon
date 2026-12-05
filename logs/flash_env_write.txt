@@ -1,0 +1,19 @@
+=== cp.b 21000000 D0004200 4200
+Copy to DataFlash... done
+=== cmp.b D0004200 21000000 4200
+Traceback (most recent call last):
+  File "/home/feig/uCdragon/tools/uboot.py", line 57, in <module>
+    print(run(s, c, prompt))
+          ~~~^^^^^^^^^^^^^^
+  File "/home/feig/uCdragon/tools/uboot.py", line 39, in run
+    out = read_until(s, b'\n' + prompt, timeout, sink)
+  File "/home/feig/uCdragon/tools/uboot.py", line 25, in read_until
+    raise TimeoutError(f"{marker!r} nicht gesehen. Letzte Ausgabe: {buf[-300:]!r}")
+TimeoutError: b'\nU-Boot> ' nicht gesehen. Letzte Ausgabe: b'cmp.b D0004200 21000000 4200\r\nComparison with DataFlash space not supported.\r\n\rU-Boot> '
+=== cp.b D0004200 21100000 4200
+
+=== cmp.b 21000000 21100000 4200
+byte at 0x21000000 (0xff) != byte at 0x21100000 (0xab)
+Total of 0 bytes were the same
+=== crc32 21100000 4200
+CRC32 for 21100000 ... 211041ff ==> 959b3af2

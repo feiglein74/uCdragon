@@ -1,0 +1,26 @@
+RomBOOT
+
+
+U-Boot 1.3.4 (Dec 12 2008 - 12:18:59)
+
+DRAM:  64 MB
+NAND:  No NAND device found!!!
+0 MiB
+DataFlash:AT45DB321
+Nb pages:   8192
+Page Size:    528
+Size= 4325376 bytes
+Logical address: 0xD0000000
+Area 0:	D0000000 to D00041FF (RO) Bootstrap
+Area 1:	D0004200 to D00083FF      Environment
+Area 2:	D0008400 to D0041FFF (RO) U-Boot
+Area 3:	D0042000 to D0251FFF      Kernel
+Area 4:	D0252000 to D041FFFF      FS
+In:    serial
+Out:   serial
+Err:   serial
+Net:   macb0
+macb0: Starting autonegotiation...
+macb0: Autonegotiation timed out (status=0x7849)
+macb0: link down (status: 0x7849)
+Hit any key to stop autoboot:  3 

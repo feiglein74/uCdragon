@@ -1,0 +1,38 @@
+#!/bin/sh
+# Uhrzeit per NTP holen, in die Hardware-Uhr (RTT) schreiben und ntpd weiterlaufen lassen.
+# Server aus /etc/ntp.conf (Format: "server <name>").
+
+PIDFILE=/var/run/ntpd.pid
+
+sync_and_run() {
+	# bis zu 2 Minuten auf Netzwerk/DNS warten (udhcpc läuft evtl. noch im Hintergrund)
+	i=0
+	while [ $i -lt 24 ]; do
+		if ntpd -n -q >/dev/null 2>&1; then
+			hwclock -w -u
+			logger -t ntp "Zeit gestellt: $(date)"
+			break
+		fi
+		i=$((i + 1)); sleep 5
+	done
+	start-stop-daemon -S -q -b -m -p "$PIDFILE" -x /usr/sbin/ntpd -- -n
+}
+
+case "$1" in
+	start)
+		printf "Starting ntp (Hintergrund): "
+		sync_and_run >/dev/null 2>&1 &
+		echo "OK"
+		;;
+	stop)
+		printf "Stopping ntp: "
+		start-stop-daemon -K -q -p "$PIDFILE" && rm -f "$PIDFILE"
+		echo "OK"
+		;;
+	restart)
+		"$0" stop; sleep 1; "$0" start
+		;;
+	*)
+		echo "Usage: $0 {start|stop|restart}"; exit 1
+		;;
+esac

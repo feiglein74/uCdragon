@@ -1,0 +1,16 @@
+=== setenv autoload no
+
+=== dhcp
+macb0: Starting autonegotiation...
+macb0: Autonegotiation complete
+macb0: link up, 100Mbps full-duplex (lpa: 0xc5e1)
+BOOTP broadcast 1
+*** Unhandled DHCP Option in OFFER/ACK: 42
+*** Unhandled DHCP Option in OFFER/ACK: 42
+DHCP client bound to address 10.0.0.190
+=== printenv ipaddr netmask gatewayip dnsip serverip
+ipaddr=10.0.0.190
+netmask=255.255.255.0
+gatewayip=10.0.0.1
+## Error: "dnsip" not defined
+serverip=10.0.0.1

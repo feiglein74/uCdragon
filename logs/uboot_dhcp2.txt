@@ -1,0 +1,32 @@
+dhcp
+macb0: link up, 100Mbps full-duplex (lpa: 0xc5e1)
+BOOTP broadcast 1
+BOOTP broadcast 2
+BOOTP broadcast 3
+BOOTP broadcast 4
+BOOTP broadcast 5
+BOOTP broadcast 6
+BOOTP broadcast 7
+BOOTP broadcast 8
+BOOTP broadcast 9
+BOOTP broadcast 10
+BOOTP broadcast 11
+BOOTP broadcast 12
+BOOTP broadcast 13
+BOOTP broadcast 14
+BOOTP broadcast 15
+BOOTP broadcast 16
+BOOTP broadcast 17
+BOOTP broadcast 18
+BOOTP broadcast 19
+
+Abort
+U-Boot> <INTERRUPT>
+U-Boot> <INTERRUPT>
+U-Boot> 
+printenv ipaddr serverip netmask gatewayip
+ipaddr=10.10.1.250
+serverip=10.10.1.178
+## Error: "netmask" not defined
+## Error: "gatewayip" not defined
+U-Boot> 

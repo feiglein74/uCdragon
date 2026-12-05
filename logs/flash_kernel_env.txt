@@ -1,0 +1,7 @@
+Verifying data: 16k/16k (100%)
+Verifying data: 16k/16k (100%)
+--- Rücklesen:
+139a0c5a699eb15ac829b4275dd66e94  -
+9b7f8f78626a0dbffde129f86f03ae50  -
+af062aaa1fddf20a3fc821718c3607d3  /dev/mtd0
+59f62c7772e129fcc316dd32de5916b9  /dev/mtd2
