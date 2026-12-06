@@ -266,7 +266,8 @@ TFTP-Server: `sudo atftpd --daemon --no-fork --bind-address 10.10.1.178 --user f
 2. **Echtzeituhr**: Backup-Versorgung aus der CR1220 kommt nicht an (Batteriepfad zum Core durchmessen).
 3. **S6**: Leitung endet an J2D Pin 180 ohne CPU-Verbindung – nur per Drahtbrücke an einen freien GPIO nutzbar.
 4. **Image Extend, BUS Extend, restliche CON4-Pins** vermessen (Logic Analyzer).
-5. **JTAG**: Belegung gemessen, IDCODE gelesen; offen: Core-JTAG Pin 4 (JTAGSEL?), nSRST-Weg, Debugging mit OpenOCD (Adapter fehlt).
+5. ~~JTAG~~ ✓ Pins funktionieren (IDCODE gelesen). Später evtl.: Debugging mit OpenOCD – geeignet wäre FT2232H, J-Link oder
+   Bus Pirate v3 (OpenOCD-Treiber `buspirate`); XGecu T48 nicht (kein OpenOCD-Support). Klein offen: Core-JTAG Pin 4, nSRST-Weg.
 6. **USB**: beide Host-Buchsen einzeln prüfen, USB-Device (Gadget) testen.
 7. **Watchdog** (Probe -22).
 8. Entscheidung **LEDs D1–D4 vs. USART2/3** für den Kernel im DataFlash; RTS1/CTS1 im Device Tree eintragen.
