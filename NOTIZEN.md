@@ -255,3 +255,50 @@ Reihe D1–D4 neben dem Batteriehalter, alle **active-low** (Low = an).
   und an der blauen Buchse bei 1-kHz-Dauerton (`/tmp/tone1k.wav`, Master 0 dB, Kopfhörer abgezogen)
 - `speaker-test` fehlt im Rootfs → Testtöne als WAV auf dem Laptop erzeugen und per `aplay` abspielen
 - DataFlash enthält weiterhin den Kernel OHNE Sound (Stand Taster/LEDs)
+
+## Steckverbinder / Pfostenleisten (Übersicht 2026-12-06)
+
+| # | Leiste | Stand |
+|---|--------|-------|
+| 1 | Image Extend (2×N, unbestückt) | offen – Logic Analyzer |
+| 2 | CON4, 2×5, Aufdruck TXD3/RXD3, TXD4/RXD4, TXD5/RXD5 | TTL-UARTs: USART3 = PB10/PB11 (parallel LEDs D3/D4!), USART4 = PA31/PA30, USART5 = PB12/PB13 |
+| 3 | AD0–AD3, 2×4, neben Ethernet | offen – Poti fest an AD0, AD1 = MCLK zum Codec; Belegung der Leiste messen |
+| 4 | Multi-ICE, 20-pol. | ARM-JTAG (Standardbelegung) |
+| 5 | JTAG auf Core | JTAG am Core-Modul |
+| 6 | BUS Extend | vermutl. EBI-Adress-/Datenbus – offen |
+| 7 | GND/RX/TX unter der DEBUG-Buchse | **USART2** (TXD2 = PB8, RXD2 = PB9; parallel LEDs D1/D2) – per GPIO-Schleifentest bestätigt (mit Brücke folgt PB9 dem PB8, ohne nicht). Nicht die Debug-Konsole! TTL oder RS232-Pegel noch offen |
+
+- LEDs D1/D2 (PB8/PB9) liegen auf TXD2/RXD2 (USART2) → LEDs = Aktivitätsanzeigen der UARTs
+- Linux aktiv: ttyS0 = DBGU (Konsole), ttyS1 = USART0 (mit Modem-Leitungen), ttyS2 = USART1
+- Schleifentests: `tools/uart_loop.sh` (über ttySx, braucht aktiven Treiber) und `tools/uart_pin_loop.sh`
+  (per GPIO/devmem, prüft PB8→PB9, PB10→PB11, PB12→PB13, PA31→PA30 – geht auch durch RS232-Wandler)
+- #7 an ttyS1/ttyS2: kein Echo; per GPIO: USART2
+- SUB-D-Buchsen: mittlere = DEBUG (ttyS0, Konsole); **P2 = ttyS2 = USART1** (PB6/PB7), Echo per Brücke Pin 2↔3 bestätigt;
+  verbleibende Buchse vermutlich ttyS1 = USART0 (MAX3243, Modem-Leitungen) – Test offen
+
+## Bus Pirate 6 + Dual-RS232-Plank (2026-12-06)
+
+- Bus Pirate 6: `/dev/ttyACM0` = Terminal (Interface 00), `/dev/ttyACM1` = Binärmodus (Interface 02)
+- **Erste Eingabe nach dem Öffnen des Ports bleibt unbeantwortet** → `tools/bplib.py` (`BP.sync()` sendet Enter bis zum Prompt,
+  `BP.uart_115200()` richtet UART 115200 8N1 ohne Flusskontrolle + `W 3.3 100` ein). Vorherige „nichts“-Ergebnisse waren deshalb ungültig.
+- Syntax: Empfangen mit `{` (async), Senden `[ "TEXT" 0x0d 0x0a ]`; Zeile darf nicht mit `"` beginnen
+- Plank: nur **COM2 (Buchse, DCE)** funktioniert mit der aktuellen Firmware; COM1 (Stecker, DTE) hängt an einem eigenen Kanal
+- Dragon-SUB-D sind **DTE** (TX Pin 3, RX Pin 2) → zur Plank-COM2 **gerade 1:1** + GND (Pin 5)
+- Ergebnis P2 ↔ Bus Pirate: beide Richtungen OK (`tools/bp_uart_test.py ttyS2`), Bus Pirate zieht 9,6 mA;
+  bei vertauschtem TX/RX (TX gegen TX) ~76 mA → Stromaufnahme ist ein guter Hinweis auf Fehlverdrahtung
+- ttyS2 meldet mit Plank CTS|DSR|CD|RI
+- **P2 Handshake geprüft** (per GPIO/devmem + Bus Pirate): RTS1 = PB28 → BP IO6 folgt; BP IO7 (`A 7`/`a 7`) → CTS1 = PB29 folgt.
+  P2 führt also TXD/RXD/RTS/CTS/GND. USART1 hat kein DTR/DSR/DCD/RI (nur USART0) – die angezeigten DSR|CD|RI sind Treiber-Standardwerte.
+  Gegengeprüft: Datenblatt AT91SAM9G20 (6384DS, „PIO Controller B Multiplexing“): PB28 = RTS1, PB29 = CTS1, PB6/7 = TXD1/RXD1,
+  PB8/9 = TXD2/RXD2, PB10/11 = TXD3/RXD3, PB12/13 = TXD5/RXD5, PA31/30 = TXD4/RXD4 (Periph. B).
+  Bus Pirate mit Flusskontrolle beschriftet selbst: IO4 = TX, IO5 = RX, **IO6 = CTS (Eingang), IO7 = RTS (Ausgang)**.
+  Datenblatt lokal: `datenblaetter/AT91SAM9G20_summary_6384DS.pdf` (Microchip blockiert Direktdownload; Kopie von static.chipdip.ru)
+  Für Hardware-Flusskontrolle in Linux fehlt noch im DT: `&usart1 { pinctrl-0 = <&pinctrl_usart1 &pinctrl_usart1_rts &pinctrl_usart1_cts>; }`
+
+### P3 mit Bus Pirate (2026-12-06)
+- **P3 = ttyS1 = USART0**: Daten in beide Richtungen OK (`tools/bp_uart_test.py ttyS1`), Bus Pirate 10 mA
+  (der frühere Schleifentest mit Brücke Pin 2↔3 lieferte kein Echo – Ursache ungeklärt, durch diesen Test überholt)
+- **RTS0 (PB26)**: per US_CR (0xFFFB0000) RTSEN 0x40000 → BP IO6 = 0 V, RTSDIS 0x80000 → 3,3 V (2× reproduziert)
+- **CTS0 (PB27)**: BP IO7 `A 7`/`a 7` → PB27-Pinpegel (PIOB_PDSR Bit 27) folgt 1/0 (2× reproduziert); PB29 (P2) bleibt unberührt
+  - US_CSR Bit 23 zeigte keine Änderung – Bitposition aus dem Gedächtnis, nicht verifiziert
+- DTR0/DSR0/DCD0/RI0 (PB24/PB22/PB23/PB25) sind im Treiber gemuxt, mit der Plank aber nicht testbar (keine BP-IOs dafür) → offen
