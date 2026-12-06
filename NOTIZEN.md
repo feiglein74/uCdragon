@@ -262,7 +262,7 @@ Reihe D1–D4 neben dem Batteriehalter, alle **active-low** (Low = an).
 |---|--------|-------|
 | 1 | Image Extend (2×N, unbestückt) | offen – Logic Analyzer |
 | 2 | CON4, 2×5, Aufdruck TXD3/RXD3, TXD4/RXD4, TXD5/RXD5 | TTL-UARTs: USART3 = PB10/PB11 (parallel LEDs D3/D4!), USART4 = PA31/PA30, USART5 = PB12/PB13 |
-| 3 | AD0–AD3, 2×4, neben Ethernet | offen – Poti fest an AD0, AD1 = MCLK zum Codec; Belegung der Leiste messen |
+| 3 | AD0–AD3, 2×4, neben Ethernet | **gemessen**: 1 = 3,3 V, 2 = AD0, 3 = GND, 4 = AD1, 5 = 3,3 V, 6 = AD2, 7 = GND, 8 = AD3 (Pin 1 = Pfeil) |
 | 4 | Multi-ICE, 20-pol. | ARM-JTAG (Standardbelegung) |
 | 5 | JTAG auf Core | JTAG am Core-Modul |
 | 6 | BUS Extend | vermutl. EBI-Adress-/Datenbus – offen |
@@ -313,3 +313,31 @@ Reihe D1–D4 neben dem Batteriehalter, alle **active-low** (Low = an).
 
 - DTR/DSR/DCD/RI an P3: naheliegend (MAX3243, Treiber hat PB22–PB25 gemuxt), aber **nicht gemessen** → Multimeter/Logic Analyzer an Pin 1/4/6/9
 - Weitere UARTs nur TTL: USART2 an #7 (GND/RX/TX), USART3/4/5 an CON4
+
+## Summer / Piezo (2026-12-06)
+
+- **Piezo-Summer an PA26** (= TIOA0, Timer/Counter 0 Ausgang A laut Datenblatt), freigeschaltet über Jumper **BEEP_EN**
+- **Passiver** Piezo: Dauer-High/-Low erzeugt nur ein Klicken, Ton braucht eine Frequenz
+- Gefunden per Gruppensuche über alle freien GPIOs (`tools/pin_group_toggle.sh`, `tools/pin_buzz.sh`):
+  Port A → PA26–29 → PA26/27 → PA26; Gegenprobe PA27 stumm
+- PA26 liest im Ruhezustand trotz Pull-up Low → vermutl. Basiswiderstand eines Treibertransistors
+- Software-Brummen: `sh tools/pin_buzz.sh A 0x04000000 3` (auf dem Board, devmem-Schleife, ein paar hundert Hz)
+- **TC0 (TIOA0) ist NICHT nutzbar**: TCB0 Kanal 0+1 = Linux-Clocksource, Kanal 2 = Clockevent (`tc_clkevt`)
+  → kein Hardware-PWM über TIOA0, kein pwm-beeper ohne Umbau der Systemtimer
+- **`beep`** (`tools/src/beep.c`, Cross-Build mit `buildroot/output/host/bin/arm-buildroot-linux-gnueabi-gcc -O2`):
+  schaltet PA26 über /dev/mem mit Busy-Wait-Timing (CLOCK_MONOTONIC), Aufruf `beep <Hz>:<ms> ...` (0 Hz = Pause),
+  setzt PA26 danach wieder auf Eingang. Liegt auf dem Board unter /usr/bin/beep (nur SD, nicht im Overlay).
+  Test: C-Dur-Tonleiter `beep 523:300 587:300 659:300 698:300 784:300 880:300 988:300 1047:600` – klingt sauber
+
+## ADC-Leiste AD0–AD3 (2×4, neben Ethernet) – gemessen 2026-12-06
+
+| Pin | Funktion | Pin | Funktion |
+|-----|----------|-----|----------|
+| 1 (Pfeil) | 3,3 V | 2 | AD0 = PC0, fest am Poti |
+| 3 | GND | 4 | AD1 = PC1 = **MCLK 12 MHz zum Codec** (mit Sound-Kernel per Oszi gemessen) |
+| 5 | 3,3 V | 6 | AD2 = PC2, ≈ 0 V |
+| 7 | GND | 8 | AD3 = PC3, ≈ 3,0 V |
+
+- Muster 3,3 V – Signal – GND – Signal: gedacht für externe Sensoren/Potis
+- Frei nutzbar: AD2; AD3 eingeschränkt (wird auf der Platine auf ≈ 3,0 V gezogen – Ursache offen); AD0 = Poti, AD1 = MCLK
+- MCLK am Pin 4 bestätigt außerdem: der Codec-Takt liegt auf der Leitung (Sound-Fehlersuche)

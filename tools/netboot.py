@@ -29,7 +29,11 @@ cmds = [
 ]
 for c in cmds:
     print("===", c, flush=True)
-    print(run(s, c, PROMPT, timeout=120), flush=True)
+    out = run(s, c, PROMPT, timeout=120)
+    print(out, flush=True)
+    # Ohne erfolgreichen Download nicht booten – sonst startet U-Boot, was noch im RAM liegt
+    if c.startswith("tftpboot") and "Bytes transferred" not in out:
+        sys.exit("TFTP fehlgeschlagen – Abbruch ohne bootm (Netzwerk/Link prüfen)")
 
 s.write(b"bootm 22000000\r")
 with open(log, 'wb') as f:

@@ -1,0 +1,174 @@
+bootm 22000000
+## Booting kernel from Legacy Image at 22000000 ...
+   Image Name:   Linux uCdragon
+   Image Type:   ARM Linux Kernel Image (uncompressed)
+   Data Size:    2920081 Bytes =  2.8 MB
+   Load Address: 20008000
+   Entry Point:  20008000
+   Verifying Checksum ... OK
+   Loading Kernel Image ... OK
+OK
+
+Starting kernel ...
+
+Booting Linux on physical CPU 0x0
+Linux version 6.19.14 (feig@hp-kali) (arm-buildroot-linux-gnueabi-gcc.br_real (Buildroot 2026.02.3) 14.3.0, GNU ld (GNU Binutils) 2.44) #5 Sun Dec  6 09:09:27 CET 2026
+CPU: ARM926EJ-S [41069265] revision 5 (ARMv5TEJ), cr=0005317f
+CPU: VIVT data cache, VIVT instruction cache
+OF: fdt: Machine model: uCdragon YL-9G20
+Memory policy: Data cache writeback
+Zone ranges:
+  Normal   [mem 0x0000000020000000-0x0000000023ffffff]
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000020000000-0x0000000023ffffff]
+Initmem setup node 0 [mem 0x0000000020000000-0x0000000023ffffff]
+OF: reserved mem: Reserved memory: No reserved-memory node in the DT
+Kernel command line: console=ttyS0,115200 root=/dev/mmcblk0p1 rootwait rw
+printk: log buffer data + meta data: 16384 + 51200 = 67584 bytes
+Dentry cache hash table entries: 8192 (order: 3, 32768 bytes, linear)
+Inode-cache hash table entries: 4096 (order: 2, 16384 bytes, linear)
+Built 1 zonelists, mobility grouping on.  Total pages: 16384
+mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+SLUB: HWalign=32, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+NR_IRQS: 16, nr_irqs: 16, preallocated irqs: 16
+clocksource: timer@fffa0000: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 115749784805 ns
+sched_clock: 32 bits at 17MHz, resolution 60ns, wraps every 130055938017ns
+Switching to timer-based delay loop, resolution 60ns
+Console: colour dummy device 80x30
+Calibrating delay loop (skipped), value calculated using timer frequency.. 33.07 BogoMIPS (lpj=129000)
+CPU: Testing write buffer coherency: ok
+pid_max: default: 32768 minimum: 301
+Mount-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+Setting up static identity map for 0x20008400 - 0x2000847c
+Memory: 56180K/65536K available (5716K kernel code, 228K rwdata, 1760K rodata, 268K init, 84K bss, 8968K reserved, 0K cma-reserved)
+devtmpfs: initialized
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 14931722236523437 ns
+posixtimers hash table entries: 512 (order: 0, 2048 bytes, linear)
+futex hash table entries: 256 (4096 bytes on 1 NUMA nodes, total 4 KiB, linear).
+NET: Registered PF_NETLINK/PF_ROUTE protocol family
+DMA: preallocated 256 KiB pool for atomic coherent allocations
+AT91: PM: standby: standby, suspend: ulp0
+gpio gpiochip0: Static allocation of GPIO base is deprecated, use dynamic allocation.
+gpio-at91 fffff400.gpio: at address (ptrval)
+gpio gpiochip1: Static allocation of GPIO base is deprecated, use dynamic allocation.
+gpio-at91 fffff600.gpio: at address (ptrval)
+gpio gpiochip2: Static allocation of GPIO base is deprecated, use dynamic allocation.
+gpio-at91 fffff800.gpio: at address (ptrval)
+pinctrl-at91 ahb:apb:pinctrl@fffff400: initialized AT91 pinctrl driver
+AT91: Detected SoC: at91sam9g20, revision 1
+SCSI subsystem initialized
+usbcore: registered new interface driver usbfs
+usbcore: registered new interface driver hub
+usbcore: registered new device driver usb
+i2c-gpio i2c-gpio-0: using lines 23 (SDA) and 24 (SCL)
+pps_core: LinuxPPS API ver. 1 registered
+pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+PTP clock support registered
+Advanced Linux Sound Architecture Driver Initialized.
+clocksource: Switched to clocksource timer@fffa0000
+NET: Registered PF_INET protocol family
+IP idents hash table entries: 2048 (order: 2, 16384 bytes, linear)
+tcp_listen_portaddr_hash hash table entries: 1024 (order: 0, 4096 bytes, linear)
+Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+TCP established hash table entries: 1024 (order: 0, 4096 bytes, linear)
+TCP bind hash table entries: 1024 (order: 1, 8192 bytes, linear)
+TCP: Hash tables configured (established 1024 bind 1024)
+UDP hash table entries: 256 (order: 1, 8192 bytes, linear)
+UDP-Lite hash table entries: 256 (order: 1, 8192 bytes, linear)
+NET: Registered PF_UNIX/PF_LOCAL protocol family
+Initialise system trusted keyrings
+workingset: timestamp_bits=30 max_order=14 bucket_order=0
+NET: Registered PF_ALG protocol family
+Key type asymmetric registered
+Asymmetric key parser 'x509' registered
+io scheduler mq-deadline registered
+io scheduler kyber registered
+io scheduler bfq registered
+brd: module loaded
+loop: module loaded
+ssc fffbc000.ssc: Atmel SSC device at 0x(ptrval) (irq 20)
+at24 1-0050: 65536 byte 24c512 EEPROM, writable, 1 bytes/write
+atmel_usart_serial.0.auto: ttyS0 at MMIO 0xfffff200 (irq = 21, base_baud = 8256000) is a ATMEL_SERIAL
+printk: legacy console [ttyS0] enabled
+atmel_usart_serial.1.auto: ttyS1 at MMIO 0xfffb0000 (irq = 22, base_baud = 8256000) is a ATMEL_SERIAL
+atmel_usart_serial.2.auto: ttyS2 at MMIO 0xfffb4000 (irq = 23, base_baud = 8256000) is a ATMEL_SERIAL
+atmel_spi fffc8000.spi:   can not allocate dma coherent memory
+mtd_dataflash spi0.1: AT45DB321x (4224 KBytes) pagesize 528 bytes (OTP)
+4 fixed-partitions partitions found on MTD device spi0.1-AT45DB321x
+Creating 4 MTD partitions on "spi0.1-AT45DB321x":
+0x000000000000-0x000000004200 : "bootstrap"
+0x000000004200-0x000000008400 : "uboot-env"
+0x000000008400-0x000000042000 : "uboot"
+0x000000042000-0x000000420000 : "kernel"
+atmel_spi fffc8000.spi: Atmel SPI Controller version 0x199 at 0xfffc8000 (irq 24)
+macb fffc4000.ethernet eth0: Cadence MACB rev 0x0001010c at 0xfffc4000 irq 25 (02:9a:20:00:00:01)
+at91_ohci 500000.usb: USB Host Controller
+at91_ohci 500000.usb: new USB bus registered, assigned bus number 1
+at91_ohci 500000.usb: irq 26, io mem 0x00500000
+usb usb1: New USB device found, idVendor=1d6b, idProduct=0001, bcdDevice= 6.19
+usb usb1: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+usb usb1: Product: USB Host Controller
+usb usb1: Manufacturer: Linux 6.19.14 ohci_hcd
+usb usb1: SerialNumber: 500000.usb
+hub 1-0:1.0: USB hub found
+hub 1-0:1.0: 2 ports detected
+usbcore: registered new interface driver cdc_acm
+cdc_acm: USB Abstract Control Model driver for USB modems and ISDN adapters
+usbcore: registered new interface driver usb-storage
+rtc-at91sam9 fffffd20.rtc: registered as rtc0
+rtc-at91sam9 fffffd20.rtc: setting system clock to 2026-12-06T11:31:50 UTC (1796556710)
+i2c_dev: i2c /dev entries driver
+at91-reset fffffd00.reset-controller: Starting after software reset
+at91_wdt fffffd40.watchdog: watchdog is disabled
+at91_wdt fffffd40.watchdog: probe with driver at91_wdt failed with error -22
+sdhci: Secure Digital Host Controller Interface driver
+sdhci: Copyright(c) Pierre Ossman
+sdhci-pltfm: SDHCI platform and OF driver helper
+usbcore: registered new interface driver usbhid
+usbhid: USB HID core driver
+atmel_mci fffa8000.mmc: version: 0x210
+atmel_mci fffa8000.mmc: using PDC
+iio iio:device0: Resolution used: 10 bits
+debugfs: 'fffbc000.ssc' already exists in 'wm8731 @ AT91SAMG20EK'
+atmel_mci fffa8000.mmc: Atmel MCI controller at 0xfffa8000 irq 27, 1 slots
+at91sam9g20ek-audio sound: ASoC: driver name too long 'wm8731 @ AT91SAMG20EK' -> 'wm8731___AT91SA'
+NET: Registered PF_PACKET protocol family
+Loading compiled-in X.509 certificates
+input: gpio-keys as /devices/platform/gpio-keys/input/input0
+clk: Disabling unused clocks
+ALSA device list:
+  #0: wm8731 @ AT91SAMG20EK
+check access for rdinit=/init failed: -2, ignoring
+Waiting for root device /dev/mmcblk0p1...
+mmc0: host does not support reading read-only switch, assuming write-enable
+mmc0: new SDHC card at address e624
+mmcblk0: mmc0:e624 SU04G 3.69 GiB
+ mmcblk0: p1
+EXT4-fs (mmcblk0p1): mounted filesystem c4aa9597-2dcc-4e99-b830-34bd369efc25 r/w with ordered data mode. Quota mode: disabled.
+VFS: Mounted root (ext4 filesystem) on device 179:1.
+devtmpfs: mounted
+Freeing unused kernel image (initmem) memory: 268K
+Kernel memory protection not selected by kernel config.
+Run /sbin/init as init process
+EXT4-fs (mmcblk0p1): re-mounted c4aa9597-2dcc-4e99-b830-34bd369efc25.
+Seeding 2random: crng init done
+56 bits and crediting
+Saving 256 bits of creditable seed for next boot
+Starting syslogd: OK
+Starting klogd: OK
+Running sysctl: OK
+Starting network: macb fffc4000.ethernet eth0: PHY [fffc4000.ethernet-ffffffff:00] driver [Davicom DM9161A] (irq=POLL)
+macb fffc4000.ethernet eth0: configuring for phy/rmii link mode
+udhcpc: started, v1.37.0
+udhcpc: broadcasting discover
+macb fffc4000.ethernet eth0: Link is Up - 100Mbps/Full - flow control off
+udhcpc: no lease, forking to background
+OK
+Starting ntp (Hintergrund): OK
+Starting crond: OK
+Starting dropbear sshd: OK
+
+Willkommen auf dem uCdragon YL-9G20
+ucdragon login: 
