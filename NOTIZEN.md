@@ -368,3 +368,12 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
 - Adapter geprüft: Pitaya-Link (0d28:0204, DAPLink 0254) → „CMSIS-DAP: JTAG not supported“;
   CMSIS-DAP_LU (jixin.pro, c251:f001) → Firmware meldet JTAG, Stecker hat aber nur 3V3/GND/TXD/RXD/5V/SWD/SCL/RST → kein TDI/TDO
 - OpenOCD 0.12 installiert, `target/at91sam9g20.cfg` (erwartet _CPUTAPID 0x0792603f)
+
+## USB-Host-Test (2026-12-06)
+- Kernel: OHCI (at91_ohci, Full-Speed 12 Mbit/s), usb-storage, HID (Tastatur/Maus/Joystick), cdc-acm.
+  Nicht im Kernel: USB-Seriell (FTDI/CH340/CP210x), USB-Netzwerk/WLAN, USB-Audio, Webcam, Bluetooth, Gadget (USB-Device-Port)
+- **Host 0 = usb 1-1**, **Host 1 = usb 1-2** (Aufdruck → Kernel-Port); beide gleichzeitig nutzbar
+- USB-Stick (090c:1000, 2 GB) an Host 1: erkannt, ro gemountet, Lesen 10 MB in 10,6 s ≈ **1 MB/s**
+- Bus Pirate 6 an Host 0: erkannt, cdc_acm → ttyACM0/ttyACM1, dazu usb-storage (sdb, 97,9 MB);
+  die Speicher-Kapazität geht kurz darauf auf 0 (verhält sich am Laptop genauso → Bus-Pirate-Verhalten)
+- Terminal des Bus Pirate vom Board aus (cat/printf, offenes fd, microcom): **0 Bytes Antwort** – Ursache ungeklärt

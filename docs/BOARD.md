@@ -25,7 +25,7 @@ Stand: 2026-12-06 · Linux 6.19.14 (Buildroot 2026.02.3) · eigener Device Tree 
 | Audio WM8731 | Treiber + Codec laufen, **am Ausgang noch kein Ton** | ALSA Karte 0 |
 | I²C-EEPROM | 0x50, leer | `at24` |
 | Echtzeituhr | läuft, **verliert Zeit bei Kaltstart** (Batteriepfad defekt) | `/dev/rtc0` + NTP |
-| USB-Host | USB-Stick lief als Root-FS (erste Inbetriebnahme); welche der 2 Buchsen, nicht notiert | `/dev/sda` |
+| USB-Host (2× Typ A) | beide Buchsen getestet (Host 0 = usb 1-1, Host 1 = usb 1-2), Full-Speed, Stick ≈ 1 MB/s | `/dev/sdX`, `/dev/ttyACMx`, HID |
 | USB-Device | nicht getestet (Gadget-Treiber im Kernel aus) | – |
 | Watchdog | Treiber-Probe scheitert (-22) | – |
 | NAND (U4) | nicht bestückt | – |
@@ -147,7 +147,7 @@ c251:f001 – Firmware kann JTAG, aber kein TDI/TDO am Stecker). Der ARM926EJ-S 
 |---|---|
 | **Image Extend** (unbestückt) | Kamera-Schnittstelle ISI (ISI_D0–7 = PB20–27, PCK/VSYNC/HSYNC/MCK = PB28–31, D8–11 = PB10–13) – kollidiert mit USART0-Modemleitungen, RTS1/CTS1 und USART3/5 |
 | **BUS Extend** | Adress-/Datenbus des Prozessors |
-| USB-Host (2× Typ A) | ein Port per USB-Stick getestet, welcher ist nicht notiert; USB-Device (Typ B) nicht getestet |
+| USB-Device (Typ B) | nicht getestet (Gadget-Treiber im Kernel aus) |
 | blaue Audiobuchse | vermutlich Line-In; am Ausgang ist bisher kein Ton messbar |
 
 ---
@@ -268,7 +268,7 @@ TFTP-Server: `sudo atftpd --daemon --no-fork --bind-address 10.10.1.178 --user f
 4. **Image Extend, BUS Extend, restliche CON4-Pins** vermessen (Logic Analyzer).
 5. ~~JTAG~~ ✓ Pins funktionieren (IDCODE gelesen). Später evtl.: Debugging mit OpenOCD – geeignet wäre FT2232H, J-Link oder
    Bus Pirate v3 (OpenOCD-Treiber `buspirate`); XGecu T48 nicht (kein OpenOCD-Support). Klein offen: Core-JTAG Pin 4, nSRST-Weg.
-6. **USB**: beide Host-Buchsen einzeln prüfen, USB-Device (Gadget) testen.
+6. **USB**: Host-Buchsen ✓; USB-Device (Gadget) testen; Kernel-Treiber für USB-Seriell/-Netzwerk bei Bedarf ergänzen.
 7. **Watchdog** (Probe -22).
 8. Entscheidung **LEDs D1–D4 vs. USART2/3** für den Kernel im DataFlash; RTS1/CTS1 im Device Tree eintragen.
 9. `beep` ins Rootfs-Overlay aufnehmen; absolute Pfade in `board/ucdragon_defconfig` relativ machen.
