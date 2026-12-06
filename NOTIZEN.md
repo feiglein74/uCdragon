@@ -184,6 +184,14 @@ Reihe D1–D4 neben dem Batteriehalter, alle **active-low** (Low = an).
 - gpio-keys S1–S5 (BTN_1..BTN_5) und gpio-leds d1–d4 in `board/dts/ucdragon-yl9g20.dts`
 - per TFTP getestet: `evtest /dev/input/event0` liefert BTN_1..BTN_5, D3 blinkt im Herzschlag
 - S6: kein PIO-Pin, kein ADC-Kanal, kein WKUP0 (SHDW_SR bleibt 0 bei WKMODE0=any) → mit Durchgangsprüfer klären
+  - Hardware: S6 schaltet gegen GND (ein Bein GND), Signal führt zur Core-Leiste **J2D Pin 180**;
+    Ruhepegel am Signalbein ≈ 1 V (weder Pull-up 3,3 V noch 0 V)
+  - Kandidat PA26 (GPIO mit Pull-up, liest dauerhaft Low) ausgeschlossen: Pull-up aus → weiterhin ≈ 1 V
+  - Widerstand Signalbein → GND (Board aus): ≈ 35 kΩ
+  - Kandidat PC5 (Peripherie, Pull-up an, liest Low) ebenfalls ausgeschlossen: Pull-up aus → weiterhin ≈ 1 V
+  - Damit: kein PIO-Pin mit Pull-up erklärt die ≈ 1 V → Quelle liegt außerhalb der PIO-Pull-ups
+    (Sonderpin wie JTAG/BMS, anderer Baustein, oder Kriechpfad im Core) → per Software nicht nutzbar
+  - Abhilfe falls gewünscht: Drahtbrücke S6-Signalbein → freier GPIO (z. B. PB12/PB13), dann als 6. gpio-key eintragen
   - auch als Taster gegen 3,3 V ausgeschlossen: Pull-ups der freien Eingänge per PUDR abgeschaltet
     (A=0xFE400030, B=0xF030300F, C=0xB300), keine Änderung bei Druck (`logs/gpio_S6_nopullup.txt`);
     danach per PUER wiederhergestellt (PUSR vorher/nachher identisch, `logs/pio_state_before_s6.txt`)
@@ -197,3 +205,38 @@ Reihe D1–D4 neben dem Batteriehalter, alle **active-low** (Low = an).
 - U4 = MAXIM MAX3243 (RS232-Pegelwandler für die SUB-D-Buchsen).
 - U10 (28-polig, Ecke an den Audiobuchsen) = vermutlich Audio-Codec WM8731 → Kandidat für die I²C-Fehlersuche (0x1b antwortet nicht).
 - U2, U3: 14/16-polige SO-Bausteine (Logik/Pegelwandler?), noch nicht identifiziert.
+
+### Detailfotos Unterseite (`docs/fotos/detail_*.jpg`)
+
+| Bauteil | Aufdruck | Funktion |
+|---------|----------|----------|
+| U2 | MAX3232ESE | RS232-Pegelwandler 2× TX/RX |
+| U3 | MAX3232ESE | RS232-Pegelwandler 2× TX/RX |
+| U4 | MAX3243CAI | RS232 mit vollem Modem-Handshake (3 Treiber/5 Empfänger) → passt zu USART0 (ttyS1, RTS/CTS/DTR/DSR/DCD/RI) |
+| U5 | 50.000 MHz | RMII-Referenztakt (Oszillator) |
+| Y1 | 25.000 MHz | PHY-Quarz DM9161A |
+| U10 | XWM8731 (vom Benutzer abgelesen) | Audio-Codec WM8731 (X = Wolfson-Muster/Vorserie) |
+
+## Audio-Codec WM8731 (U10) – Fehlersuche (2026-12-06)
+
+- I²C-Bus i2c-1 (i2c-gpio PA23/PA24): `i2cdetect -y -r 1` → nur 0x50 (Core-EEPROM, UU); **kein Gerät auf 0x1a/0x1b**
+- Alte Firmware (2.6.27) enthielt den EK-Treiber `at91sam9g20ek_wm8731` + Meldung „failed to initialise WM8731“ → Codec per I²C wie beim EK vorgesehen
+- PB16–PB18 (SSC0 TK/TF/TD → Codec BCLK/DACLRC/DACDAT) lesen trotz Pull-up Low. Laut Datenblatt haben BCLK und DACLRC
+  interne Pull-downs (solange ACTIVE=0) → Low an PB16/PB17 ist mit einem versorgten Codec vereinbar; PB18 (DACDAT, kein Pull) offen.
+- Datenblatt: `datenblaetter/WM8731_v4.9.pdf` (lokal, nicht im Repo; Kopie von docs.rs, Original-Link bei Cirrus gesperrt)
+- Pinbelegung SSOP-28 (Datenblatt S. 5): DBVDD 1, CLKOUT 2, BCLK 3, DACDAT 4, DACLRC 5, ADCDAT 6, ADCLRC 7, HPVDD 8,
+  LHPOUT 9, RHPOUT 10, HPGND 11, LOUT 12, ROUT 13, AVDD 14, AGND 15, VMID 16, MICBIAS 17, MICIN 18, RLINEIN 19, LLINEIN 20,
+  **MODE 21**, **CSB 22**, SDIN 23, SCLK 24, XTI/MCLK 25, XTO 26, DCVDD 27, DGND 28
+- **MODE: 0 = 2-wire (I²C), 1 = 3-wire (SPI); interner Pull-up → offen = SPI!** (Datenblatt S. 45, Tabelle 24)
+- CSB im 2-wire-Modus: Low = 0x1a, High/offen (Pull-up) = 0x1b
+- Messplan (Board an, gegen GND): DBVDD(1), HPVDD(8), AVDD(14), DCVDD(27) ≈ 3,3 V; MODE(21) muss 0 V sein;
+  CSB(22) zeigt die Adresse; SDIN(23)/SCLK(24) Durchgang zu PA23/PA24 (EEPROM SDA/SCL), Board aus
+
+### Ergebnis WM8731 (2026-12-06): Codec funktioniert, Adresse 0x1b, braucht MCLK
+- Messung U10: DBVDD/HPVDD/AVDD/DCVDD ok, MODE = 0 V (I²C), CSB = 1,86 V (wird als High gewertet → 0x1b)
+- **WM8731 ist write-only** → `i2cdetect -r` findet ihn nie; `i2cdetect -y -q 1 0x10 0x1f` bzw. `i2ctransfer -y 1 w2@0x1b 0x1e 0x00` (Reset)
+- **ACK nur mit MCLK**: PCK0 (Hauptoszillator 18,432 MHz) auf PC1 (Peripherie B), 2× reproduziert (mit MCLK ACK, ohne kein ACK)
+  - Takt an:  `devmem 0xFFFFFC40 32 0x1` (PCKR0: CSS=MAIN), `devmem 0xFFFFFC00 32 0x100` (SCER PCK0), `devmem 0xFFFFF874 32 0x2` (BSR PC1), `devmem 0xFFFFF804 32 0x2` (PDR PC1)
+  - Takt aus: `devmem 0xFFFFFC04 32 0x100` (SCDR), `devmem 0xFFFFF800 32 0x2` (PER PC1)
+- Folge: **PC1/AD1 ist MCLK zum Codec**, kein freier ADC-Eingang (die ~1,9 V an AD1 = XTI-Ruhepegel des Codec-Oszillators)
+- Fazit: Anbindung wie Atmel-EK (I²C 0x1b, SSC0, PCK0 auf PC1) → EK-Sound-Knoten im DT + ALSA im Kernel sollte reichen
