@@ -10,7 +10,7 @@
 - J1 (neben U6): DataFlash-Chip-Select-Enable. **Offen** → DataFlash abgehängt → SAM-BA (JEDEC = FF).
   **Gesteckt** → Board bootet aus DataFlash (SAM-BA verschwindet) – Inhalt noch unbekannt
 - U5 (SO8, neben Core-JTAG): I2C-EEPROM auf Adresse 0x50, 2-Byte-Adressierung (>= 24C32), **leer (FF)**
-- Anschlüsse: RJ45, USB-Device (Typ B), 2x USB-Host, 3x DB9 (oberste = DEBUG),
+- Anschlüsse: RJ45, USB-Device (Typ B), 2x USB-Host, 3x DB9 (**mittlere** = DEBUG; anfangs fälschlich „oberste“ notiert),
   2x SD-Slot, 20-pol. Multi-ICE-JTAG (Base), 10-pol. JTAG (Core), 6 Taster, Poti, Buzzer
 
 ## Boot-Zustand
@@ -91,7 +91,7 @@ Befehle u. a.: tftpboot, nfs, dhcp, usb, usbboot, loady/loadb, mtest, saveenv, n
 - **SD: Platinen-Buchse „SD Card B" = MCI-Slot A** (PA6–PA11) → mmcblk0, SDHC 4 GB „SU04G" erkannt, 25 MHz 4 Bit
 - „SD Card A" vermutl. MCI-Slot B (PA0–PA5 = SPI0-Pins) → nicht genutzt
 - EK-LEDs (PA6/PA9) entfernt, da Kollision mit MCI-Slot A
-- DataFlash an SPI0 NPCS0 (PA3), MTD-Partitionen bootstrap/uboot-env/uboot/kernel(3,9 MB)
+- DataFlash an SPI0 **NPCS1 (PC11)** (anfangs fälschlich NPCS0/PA3 angenommen), MTD-Partitionen bootstrap/uboot-env/uboot/kernel(3,9 MB)
 - spi0 ist in at91sam9260.dtsi disabled → im Board-DTS `status = "okay"`
 - WM8731/Sound + NAND deaktiviert
 - `tools/shell.py "<cmd>"` – Befehle auf der seriellen Linux-Konsole
@@ -341,3 +341,22 @@ Reihe D1–D4 neben dem Batteriehalter, alle **active-low** (Low = an).
 - Muster 3,3 V – Signal – GND – Signal: gedacht für externe Sensoren/Potis
 - Frei nutzbar: AD2; AD3 eingeschränkt (wird auf der Platine auf ≈ 3,0 V gezogen – Ursache offen); AD0 = Poti, AD1 = MCLK
 - MCLK am Pin 4 bestätigt außerdem: der Codec-Takt liegt auf der Leitung (Sound-Fehlersuche)
+
+## Alle 7 UARTs aktiv (2026-12-06, per TFTP im RAM getestet)
+
+DTS: `&usart2`, `&usart3`, `&uart0`, `&uart1` mit `status = "okay"`; gpio-leds D1–D4 entfernt (Pins = TXD2/RXD2/TXD3/RXD3,
+LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
+
+| Linux | UART | Pins | Anschluss | Test |
+|-------|------|------|-----------|------|
+| ttyS0 | DBGU | PB14/PB15 | DEBUG (RS232) | Konsole |
+| ttyS1 | USART0 | PB4/PB5 + Modem | P3 (RS232) | Bus Pirate, Daten+RTS/CTS |
+| ttyS2 | USART1 | PB6/PB7 + PB28/PB29 | P2 (RS232) | Bus Pirate, Daten+RTS/CTS |
+| ttyS3 | USART2 | PB8/PB9 | #7 GND/RX/TX | Schleife RX↔TX: Echo OK |
+| ttyS4 | USART3 | PB10/PB11 | CON4 TXD3/RXD3 | Schleife: Echo OK |
+| ttyS5 | USART4 (DT: uart0) | PA31/PA30 | CON4 TXD4/RXD4 | Schleife: Echo OK |
+| ttyS6 | USART5 (DT: uart1) | PB12/PB13 | CON4 TXD5/RXD5 | Schleife: Echo OK |
+
+- Aliase serial0..6 kommen aus at91sam9260.dtsi (feste ttyS-Nummern)
+- CON4: 6 Signalpins bestätigt; die übrigen 4 Pins (vermutl. GND/3,3 V) noch nicht gemessen
+- Pegel CON4/#7: TTL 3,3 V laut Aufdruck/Pins (nicht separat gemessen) – nur TTL-Adapter/Bus-Pirate-IOs anschließen

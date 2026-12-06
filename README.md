@@ -9,20 +9,23 @@ Entwicklungsboard **uCdragon YL-9G20-DEV-V1.1** mit Core-Modul **YL-9G20-CORE-V1
 
 - Original-Bootkette (AT91Bootstrap + U-Boot 1.3.4) bleibt erhalten
 - **Linux 6.19** (Buildroot 2026.02.3), Kernel aus dem DataFlash, Root-Dateisystem auf SD-Karte
-- Ethernet/DHCP, SSH (Dropbear), NTP, USB-Host, SD, DataFlash als MTD, ADC
+- Ethernet/DHCP, SSH (Dropbear), NTP, USB-Host, SD, DataFlash als MTD
+- 7 serielle Schnittstellen, Taster, LEDs, Poti/ADC, Piezo-Summer, Audio-Codec (Ausgang noch stumm)
 
-Ausführliches Protokoll aller Schritte, Befunde und Befehle: **[NOTIZEN.md](NOTIZEN.md)**
+**Board-Dokumentation mit allen Pinbelegungen: [docs/BOARD.md](docs/BOARD.md)**
+Ausführliches Protokoll aller Schritte, Befunde und Befehle: [NOTIZEN.md](NOTIZEN.md)
 
 ## Verzeichnisse
 
 | Pfad | Inhalt |
 |---|---|
-| `board/` | Buildroot-Defconfig, Kernel-/BusyBox-Fragmente, Device Tree `dts/ucdragon-yl9g20.dts`, Rootfs-Overlay |
-| `tools/` | Hilfsskripte: SAM-BA-/SPI-/I²C-Sonden, U-Boot-Steuerung, DataFlash-Dump, YMODEM, Netboot, Shell |
+| `board/` | Buildroot-Defconfig, Kernel-/BusyBox-Fragmente, Kernel-Patches `patches/linux/`, Device Tree `dts/ucdragon-yl9g20.dts`, Rootfs-Overlay |
+| `tools/` | Hilfsskripte: SAM-BA-/SPI-/I²C-Sonden, U-Boot-Steuerung, DataFlash-Dump, YMODEM, Netboot, Shell, GPIO-/UART-Tests, Bus Pirate; `tools/src/beep.c` |
 | `flash/` | U-Boot-Environment-Images (`env_mac.bin`, `env_sdboot.bin`) |
 | `logs/` | Boot- und U-Boot-Mitschnitte |
 | `backup/` | Beschreibung + Prüfsummen der Original-Firmware (Binärdateien nur lokal) |
-| `docs/fotos/` | Fotos des Boards |
+| `docs/BOARD.md` | Board-Dokumentation: Bauteile, Jumper, Anschlüsse, Pinbelegungen |
+| `docs/fotos/` | Fotos des Boards (ohne Metadaten) |
 
 ## Bauen
 
@@ -39,4 +42,4 @@ Speicherort anpassen.
 
 ## Board-Konsole
 
-DEBUG-Buchse (oberste SUB-D), 115200 8N1, **Nullmodem-Kabel** nötig. Login `root` / `root`.
+DEBUG-Buchse (mittlere SUB-D), 115200 8N1, **Nullmodem-Kabel** nötig. Login `root` / `root`.

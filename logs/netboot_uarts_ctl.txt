@@ -1,0 +1,26 @@
+Warte auf U-Boot-Countdown ...
+=== setenv autoload no
+
+=== dhcp
+macb0: link up, 100Mbps full-duplex (lpa: 0xc5e1)
+BOOTP broadcast 1
+*** Unhandled DHCP Option in OFFER/ACK: 42
+*** Unhandled DHCP Option in OFFER/ACK: 42
+DHCP client bound to address 10.0.0.190
+=== setenv serverip 10.10.1.178
+
+=== tftpboot 22000000 uImage-ucd
+macb0: link up, 100Mbps full-duplex (lpa: 0xc5e1)
+Using macb0 device
+TFTP from server 10.10.1.178; our IP address is 10.0.0.190; sending through gateway 10.0.0.1
+Filename 'uImage-ucd'.
+Load address: 0x22000000
+Loading: *#################################################################
+	 #################################################################
+	 #################################################################
+	 ####
+done
+Bytes transferred = 2919627 (2c8ccb hex)
+=== setenv bootargs console=ttyS0,115200 root=/dev/mmcblk0p1 rootwait rw
+
+Mitschnitt beendet: logs/linux_boot_uarts.txt

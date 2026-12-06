@@ -61,35 +61,8 @@
 		};
 	};
 
-	/* LEDs D1–D4 (Reihe neben dem Batteriehalter), alle active-low.
-	 * Alte Firmware kannte nur D3 (ds1 = heartbeat) und D4 (ds5 = timer); D1/D2 durch Blinktest gefunden. */
-	leds: leds {
-		compatible = "gpio-leds";
-		pinctrl-names = "default";
-		pinctrl-0 = <&pinctrl_ucd_leds>;
-
-		d1 {
-			label = "d1";
-			gpios = <&pioB 8 GPIO_ACTIVE_LOW>;
-			linux,default-trigger = "none";
-		};
-		d2 {
-			label = "d2";
-			gpios = <&pioB 9 GPIO_ACTIVE_LOW>;
-			linux,default-trigger = "none";
-		};
-
-		d3 {
-			label = "d3";
-			gpios = <&pioB 10 GPIO_ACTIVE_LOW>;
-			linux,default-trigger = "heartbeat";
-		};
-		d4 {
-			label = "d4";
-			gpios = <&pioB 11 GPIO_ACTIVE_LOW>;
-			linux,default-trigger = "none";
-		};
-	};
+	/* LEDs D1–D4 (PB8–PB11, active-low) hängen an TXD2/RXD2/TXD3/RXD3 – mit aktiven USART2/3
+	 * leuchten sie bei Datenverkehr und stehen nicht als gpio-leds zur Verfügung. */
 };
 
 &pinctrl {
@@ -101,13 +74,6 @@
 				 AT91_PIOC 4 AT91_PERIPH_GPIO AT91_PINCTRL_PULL_UP_DEGLITCH
 				 AT91_PIOC 10 AT91_PERIPH_GPIO AT91_PINCTRL_PULL_UP_DEGLITCH
 				 AT91_PIOB 19 AT91_PERIPH_GPIO AT91_PINCTRL_PULL_UP_DEGLITCH>;
-		};
-		pinctrl_ucd_leds: ucd_leds {
-			atmel,pins =
-				<AT91_PIOB 8 AT91_PERIPH_GPIO AT91_PINCTRL_NONE
-				 AT91_PIOB 9 AT91_PERIPH_GPIO AT91_PINCTRL_NONE
-				 AT91_PIOB 10 AT91_PERIPH_GPIO AT91_PINCTRL_NONE
-				 AT91_PIOB 11 AT91_PERIPH_GPIO AT91_PINCTRL_NONE>;
 		};
 	};
 };
@@ -171,4 +137,23 @@
 &wm8731 {
 	pinctrl-names = "default";
 	pinctrl-0 = <&pinctrl_pck0_as_mck>;
+};
+
+/* Zusätzliche UARTs (TTL 3,3 V):
+ * USART2 = ttyS3 (PB8/PB9, Leiste unter DEBUG „GND/RX/TX“),
+ * USART3 = ttyS4 (PB10/PB11), USART4 = uart0 = ttyS5 (PA31/PA30), USART5 = uart1 = ttyS6 (PB12/PB13) – alle an CON4 */
+&usart2 {
+	status = "okay";
+};
+
+&usart3 {
+	status = "okay";
+};
+
+&uart0 {
+	status = "okay";
+};
+
+&uart1 {
+	status = "okay";
 };
