@@ -1,0 +1,4 @@
+START A=01a80efb B=2fc8cff9 C=ffff7edb
+23:28:34 PA17 -> 1
+23:28:34 PA17 -> 0
+ENDE

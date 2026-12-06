@@ -1,0 +1,5 @@
+START A=fbe80ffb B=fff8ffff C=fffffbcb
+23:09:14 PB19 -> 0
+23:09:15 PB19 -> 1
+23:09:15 PB19 -> 0
+ENDE

@@ -3,7 +3,7 @@
 Entwicklungsboard **uCdragon YL-9G20-DEV-V1.1** mit Core-Modul **YL-9G20-CORE-V1.1**
 (Atmel AT91SAM9G20, ARM926EJ-S 400 MHz, 64 MB SDRAM, 4 MB DataFlash AT45DB321D).
 
-![Board](docs/fotos/board_2.jpg)
+![Board](docs/fotos/oberseite_2.jpg)
 
 ## Stand
 

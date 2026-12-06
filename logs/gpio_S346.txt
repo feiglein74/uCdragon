@@ -1,0 +1,13 @@
+# Mitschnitt S3/S4/S6 nach Umschalten von PC4/PC5/PC10 auf GPIO (gpioget -b pull-up)
+# Hinweis: Datei wurde durch einen parallel laufenden, fehlgeschlagenen gpiomon-Versuch teilweise überschrieben;
+# erhalten gebliebene Ereignisse:
+START A=fbe80ffb B=fff8ffff C=ffffffdb
+23:13:02 PC4 -> 0
+23:13:02 PC4 -> 1
+23:13:08 PC10 -> 0
+23:13:08 PC10 -> 1
+23:13:08 PC10 -> 0
+23:13:09 PC10 -> 1
+23:13:09 PC10 -> 0
+23:13:10 PC10 -> 1
+ENDE

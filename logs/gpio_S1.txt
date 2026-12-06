@@ -1,0 +1,6 @@
+START A=fbe00efb B=fff8ffff C=fffffbcb
+23:08:07 PC6 -> 0
+23:08:08 PC6 -> 1
+23:08:08 PC6 -> 0
+23:08:09 PC6 -> 1
+ENDE

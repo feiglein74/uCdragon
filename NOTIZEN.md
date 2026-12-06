@@ -129,3 +129,71 @@ cat tftp/uImage-ucd | tools/bssh "cat > /tmp/uImage && flashcp -v /tmp/uImage /d
   (wartet bis 2 min auf Netz, `ntpd -q`, `hwclock -w -u`, dann ntpd-Daemon), Server in `/etc/ntp.conf` (de.pool)
 - Zeitzone Europe/Berlin (BR2_TARGET_TZ_INFO), Zeit ca. 30 s nach Kaltstart korrekt
 - Auf laufendes Board übertragen per tar über `tools/bssh` (BusyBox-tar ohne -z → `gunzip -c | tar -xf -`)
+
+## ADC / Poti (2026-12-05)
+
+- Treiber `at91_adc` (IIO) läuft mit dem Standard-DT ohne Anpassung: `/sys/bus/iio/devices/iio:device0`
+- 10 Bit, Vref 3,3 V, Skala 3,2227 mV/LSB (`in_voltage_scale`)
+- **Poti = AD0** (PC0), Bereich roh 1…1018 → 0…3,28 V
+- AD1 ≈ 1,9 V, AD2 ≈ 0 V, AD3 ≈ 2,9 V ohne Beschaltung; AD1/AD3 laufen beim Drehen leicht mit
+  (vermutlich offene Eingänge → Übersprechen über die S&H-Kapazität)
+- Poti ist fest mit AD0 verdrahtet – wirkt OHNE Jumper auf der Leiste
+- Pfostenleiste AD0–AD3 (2×4) neben dem LAN-Port: Belegung der zweiten Reihe noch unklar
+  (GND/3,3 V für externe Sensoren oder Signalquellen?) → mit Multimeter nachmessen; max. 3,3 V an den Eingängen
+- Mitschnitt: `logs/adc_poti.txt` (Spalten AD0 AD1 AD2 AD3, 4 Hz)
+- Lesen: `cat /sys/bus/iio/devices/iio:device0/in_voltage0_raw`
+
+## Taster S1–S6 (2026-12-05)
+
+Methode: `tools/gpio_watch.sh` (läuft auf dem Board, pollt PIOx_PDSR per devmem, nur lesend),
+Mitschnitte `logs/gpio_taster*.txt`, `logs/gpio_S*.txt`.
+
+| Taster | Pin  | Verhalten |
+|--------|------|-----------|
+| S1     | PC6  | active-low, interner Pull-up |
+| S2     | PC7  | active-low, interner Pull-up |
+| S3     | PC4  | active-low – Pin steht nach dem Boot auf Peripherie (PSR=0), muss als GPIO beansprucht werden |
+| S4     | PC10 | active-low – wie S3 |
+| S5     | PB19 | active-low, interner Pull-up |
+| S6     | –    | keine Reaktion an PIOA/B/C (auch PA3, PB16–18 geprüft), ADC, WKUP0; in alter Firmware nicht definiert |
+
+- Bestätigt durch die alte Firmware (Linux 2.6.27 aus `backup/part_kernel.bin`): gpio_keys-Tabelle
+  „Button 1..5" = PC6, PC7, PC4, PC10, PB19, alle active_low, wakeup=1, Keycodes 257..261 (BTN_1..BTN_5).
+- Die EK-Taster aus dem DT (PA30/PA31, gpio-keys „Button 3/4") passen NICHT zu diesem Board.
+- PC4/PC10 als GPIO schalten zur Laufzeit: `gpioget -c gpiochip2 -b pull-up 4 10` (danach bleibt PIO-Modus aktiv).
+- `gpiomon` auf gpiochip2 scheitert mit „Invalid argument" → Polling per `tools/gpio_watch.sh`.
+- Im Leerlauf wackeln PA8 und PA19 (SD/Ethernet) → werden ausgeblendet (Maske 0x00080100).
+
+## LEDs (2026-12-05)
+
+Reihe D1–D4 neben dem Batteriehalter, alle **active-low** (Low = an).
+
+| LED | Pin  | Herkunft der Zuordnung |
+|-----|------|------------------------|
+| D1  | PB8  | Blinktest (nicht in alter Firmware) |
+| D2  | PB9  | Blinktest (nicht in alter Firmware) |
+| D3  | PB10 | alte Firmware „ds1", Trigger heartbeat (daher blinkte D3 beim Start der alten Firmware) + Blinktest |
+| D4  | PB11 | alte Firmware „ds5", Trigger timer + Blinktest |
+
+- PB8/PB9 bzw. PB10/PB11 sind beim EK USART2/USART3 – hier unbelegt.
+- Im DT als gpio-leds `d1`..`d4` (`/sys/class/leds/dN`), D3 mit Trigger heartbeat.
+- PB16–PB18 (SSC0 TK/TF/TD) lesen trotz Pull-up Low → extern beschaltet (Audio-Codec?), keine LEDs.
+
+## Device Tree: Taster + LEDs (2026-12-05)
+
+- gpio-keys S1–S5 (BTN_1..BTN_5) und gpio-leds d1–d4 in `board/dts/ucdragon-yl9g20.dts`
+- per TFTP getestet: `evtest /dev/input/event0` liefert BTN_1..BTN_5, D3 blinkt im Herzschlag
+- S6: kein PIO-Pin, kein ADC-Kanal, kein WKUP0 (SHDW_SR bleibt 0 bei WKMODE0=any) → mit Durchgangsprüfer klären
+  - auch als Taster gegen 3,3 V ausgeschlossen: Pull-ups der freien Eingänge per PUDR abgeschaltet
+    (A=0xFE400030, B=0xF030300F, C=0xB300), keine Änderung bei Druck (`logs/gpio_S6_nopullup.txt`);
+    danach per PUER wiederhergestellt (PUSR vorher/nachher identisch, `logs/pio_state_before_s6.txt`)
+
+## Unterseite der Basisplatine (Fotos `docs/fotos/unterseite_*.jpg`, 2026-12-06)
+
+- **U6 = Ethernet-PHY Davicom DM9161A** (LQFP-48, Aufdruck unleserlich; Linux meldet „Davicom DM9161A“ an Adresse 0),
+  mittig unter dem Core-Modul-Bereich. Daneben Y1 25,000 MHz (PHY-Takt) und Oszillator U5 (vermutl. 50 MHz RMII-Referenz),
+  darunter Widerstandsfeld R85–R108 (Strapping: PHY-Adresse, RMII, LED-Modus).
+- Die drei LAN-LEDs (vermutlich DS1–DS3 neben dem Poti, Vorwiderstände R110–R116) werden direkt vom PHY getrieben, nicht von der CPU.
+- U4 = MAXIM MAX3243 (RS232-Pegelwandler für die SUB-D-Buchsen).
+- U10 (28-polig, Ecke an den Audiobuchsen) = vermutlich Audio-Codec WM8731 → Kandidat für die I²C-Fehlersuche (0x1b antwortet nicht).
+- U2, U3: 14/16-polige SO-Bausteine (Logik/Pegelwandler?), noch nicht identifiziert.

@@ -12,6 +12,98 @@
 
 	/* WM8731 antwortet nicht auf I2C 0x1b – Verdrahtung unbekannt */
 	/delete-node/ sound;
+
+	/* EK-Taster (PA30/PA31) passen nicht zu diesem Board; EK-LEDs stehen nur in at91sam9g20ek.dts (nicht inkludiert) */
+	/delete-node/ gpio-keys;
+
+	/* Taster S1–S5, Zuordnung gemessen + aus alter Firmware (2.6.27, „Button 1..5“).
+	 * PC4/PC10 stehen nach dem Bootloader auf Peripherie – gpio-keys schaltet sie auf GPIO. */
+	gpio_keys: gpio-keys {
+		compatible = "gpio-keys";
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_ucd_keys>;
+
+		s1 {
+			label = "S1";
+			gpios = <&pioC 6 GPIO_ACTIVE_LOW>;
+			linux,code = <BTN_1>;
+			wakeup-source;
+		};
+		s2 {
+			label = "S2";
+			gpios = <&pioC 7 GPIO_ACTIVE_LOW>;
+			linux,code = <BTN_2>;
+			wakeup-source;
+		};
+		s3 {
+			label = "S3";
+			gpios = <&pioC 4 GPIO_ACTIVE_LOW>;
+			linux,code = <BTN_3>;
+			wakeup-source;
+		};
+		s4 {
+			label = "S4";
+			gpios = <&pioC 10 GPIO_ACTIVE_LOW>;
+			linux,code = <BTN_4>;
+			wakeup-source;
+		};
+		s5 {
+			label = "S5";
+			gpios = <&pioB 19 GPIO_ACTIVE_LOW>;
+			linux,code = <BTN_5>;
+			wakeup-source;
+		};
+	};
+
+	/* LEDs D1–D4 (Reihe neben dem Batteriehalter), alle active-low.
+	 * Alte Firmware kannte nur D3 (ds1 = heartbeat) und D4 (ds5 = timer); D1/D2 durch Blinktest gefunden. */
+	leds: leds {
+		compatible = "gpio-leds";
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_ucd_leds>;
+
+		d1 {
+			label = "d1";
+			gpios = <&pioB 8 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "none";
+		};
+		d2 {
+			label = "d2";
+			gpios = <&pioB 9 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "none";
+		};
+
+		d3 {
+			label = "d3";
+			gpios = <&pioB 10 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "heartbeat";
+		};
+		d4 {
+			label = "d4";
+			gpios = <&pioB 11 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "none";
+		};
+	};
+};
+
+&pinctrl {
+	ucdragon {
+		pinctrl_ucd_keys: ucd_keys {
+			atmel,pins =
+				<AT91_PIOC 6 AT91_PERIPH_GPIO AT91_PINCTRL_PULL_UP_DEGLITCH
+				 AT91_PIOC 7 AT91_PERIPH_GPIO AT91_PINCTRL_PULL_UP_DEGLITCH
+				 AT91_PIOC 4 AT91_PERIPH_GPIO AT91_PINCTRL_PULL_UP_DEGLITCH
+				 AT91_PIOC 10 AT91_PERIPH_GPIO AT91_PINCTRL_PULL_UP_DEGLITCH
+				 AT91_PIOB 19 AT91_PERIPH_GPIO AT91_PINCTRL_PULL_UP_DEGLITCH>;
+		};
+		pinctrl_ucd_leds: ucd_leds {
+			atmel,pins =
+				<AT91_PIOB 8 AT91_PERIPH_GPIO AT91_PINCTRL_NONE
+				 AT91_PIOB 9 AT91_PERIPH_GPIO AT91_PINCTRL_NONE
+				 AT91_PIOB 10 AT91_PERIPH_GPIO AT91_PINCTRL_NONE
+				 AT91_PIOB 11 AT91_PERIPH_GPIO AT91_PINCTRL_NONE>;
+		};
+	};
 };
 
 /* SD/MMC: MCI-Slot A (PA6..PA11) = Buchse „SD Card B“ auf der Platine (getestet, SDHC 4 GB OK).

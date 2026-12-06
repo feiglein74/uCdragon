@@ -1,0 +1,33 @@
+Input driver version is 1.0.1
+Input device ID: bus 0x19 vendor 0x1 product 0x1 version 0x100
+Input device name: "gpio-keys"
+Supported events:
+  Event type 0 (EV_SYN)
+  Event type 1 (EV_KEY)
+    Event code 257 (BTN_1)
+    Event code 258 (BTN_2)
+    Event code 259 (BTN_3)
+    Event code 260 (BTN_4)
+    Event code 261 (BTN_5)
+Properties:
+Testing ... (interrupt to exit)
+Event: time 1796509208.648068, type 1 (EV_KEY), code 258 (BTN_2), value 1
+Event: time 1796509208.648068, -------------- SYN_REPORT ------------
+Event: time 1796509208.845673, type 1 (EV_KEY), code 258 (BTN_2), value 0
+Event: time 1796509208.845673, -------------- SYN_REPORT ------------
+Event: time 1796509209.419912, type 1 (EV_KEY), code 257 (BTN_1), value 1
+Event: time 1796509209.419912, -------------- SYN_REPORT ------------
+Event: time 1796509209.755253, type 1 (EV_KEY), code 257 (BTN_1), value 0
+Event: time 1796509209.755253, -------------- SYN_REPORT ------------
+Event: time 1796509220.277748, type 1 (EV_KEY), code 259 (BTN_3), value 1
+Event: time 1796509220.277748, -------------- SYN_REPORT ------------
+Event: time 1796509220.417181, type 1 (EV_KEY), code 259 (BTN_3), value 0
+Event: time 1796509220.417181, -------------- SYN_REPORT ------------
+Event: time 1796509221.100620, type 1 (EV_KEY), code 260 (BTN_4), value 1
+Event: time 1796509221.100620, -------------- SYN_REPORT ------------
+Event: time 1796509221.241313, type 1 (EV_KEY), code 260 (BTN_4), value 0
+Event: time 1796509221.241313, -------------- SYN_REPORT ------------
+Event: time 1796509221.775669, type 1 (EV_KEY), code 261 (BTN_5), value 1
+Event: time 1796509221.775669, -------------- SYN_REPORT ------------
+Event: time 1796509221.904021, type 1 (EV_KEY), code 261 (BTN_5), value 0
+Event: time 1796509221.904021, -------------- SYN_REPORT ------------
