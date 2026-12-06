@@ -19,7 +19,7 @@ Stand: 2026-12-06 · Linux 6.19.14 (Buildroot 2026.02.3) · eigener Device Tree 
 | 7 serielle Schnittstellen | alle getestet | `ttyS0..6` |
 | Taster S1–S5 | Linux-Tasten | `/dev/input/event0` |
 | Taster S6 | **erreicht keinen CPU-Eingang** | – |
-| LEDs D1–D4 | GPIO **oder** UART-Aktivität (Pins geteilt) | `/sys/class/leds/d1..4` |
+| LEDs D1–D4 | GPIO **oder** UART-Aktivität (Pins geteilt) – aktueller Kernel: UART-Aktivität | (`/sys/class/leds/d1..4` nur in LED-Variante) |
 | Poti / ADC | 10 Bit, 4 Kanäle | `iio:device0` |
 | Piezo-Summer | Töne per `beep` | – |
 | Audio WM8731 | Treiber + Codec laufen, **am Ausgang noch kein Ton** | ALSA Karte 0 |
@@ -270,5 +270,5 @@ TFTP-Server: `sudo atftpd --daemon --no-fork --bind-address 10.10.1.178 --user f
    Bus Pirate v3 (OpenOCD-Treiber `buspirate`); XGecu T48 nicht (kein OpenOCD-Support). Klein offen: Core-JTAG Pin 4, nSRST-Weg.
 6. **USB**: Host-Buchsen ✓; USB-Device (Gadget) testen; Kernel-Treiber für USB-Seriell/-Netzwerk bei Bedarf ergänzen.
 7. **Watchdog** (Probe -22).
-8. Entscheidung **LEDs D1–D4 vs. USART2/3** für den Kernel im DataFlash; RTS1/CTS1 im Device Tree eintragen.
+8. ~~Kernel im DataFlash~~ ✓ (Sound + 7 UARTs, ohne LEDs, 2026-12-06); offen: RTS1/CTS1 im Device Tree eintragen.
 9. `beep` ins Rootfs-Overlay aufnehmen; absolute Pfade in `board/ucdragon_defconfig` relativ machen.

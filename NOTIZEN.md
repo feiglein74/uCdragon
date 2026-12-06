@@ -377,3 +377,9 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
 - Bus Pirate 6 an Host 0: erkannt, cdc_acm → ttyACM0/ttyACM1, dazu usb-storage (sdb, 97,9 MB);
   die Speicher-Kapazität geht kurz darauf auf 0 (verhält sich am Laptop genauso → Bus-Pirate-Verhalten)
 - Terminal des Bus Pirate vom Board aus (cat/printf, offenes fd, microcom): **0 Bytes Antwort** – Ursache ungeklärt
+
+## DataFlash aktualisiert (2026-12-06 14:40)
+- mtd3 ← `tftp/uImage-ucd` (Build 13:08, Kernel #5): Sound (WM8731 + Patch), Taster S1–S5, **alle 7 UARTs (ttyS0–6)**, **ohne gpio-leds D1–D4**
+- sha256 Image = sha256 Flash-Rücklesung = 79281d6b80be8465b2bf5260d6eb915d48511a88fcaf78b9a7a92e2efa9995b0
+- Neustart aus DataFlash geprüft: ttyS0–ttyS6, ALSA-Karte 0 (wm8731), gpio-keys vorhanden, keine LEDs in /sys/class/leds
+- Ältere Notiz „DataFlash enthält weiterhin den Kernel OHNE Sound“ ist damit überholt
