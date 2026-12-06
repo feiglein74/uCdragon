@@ -105,26 +105,35 @@ Frei nutzbar ist eigentlich nur AD2 (AD3 eingeschränkt).
 
 | Anschluss | Bemerkung |
 |---|---|
-| **Multi-ICE** (20-pol., Baseboard) | ARM-Standard-JTAG – Belegung **nicht gemessen**, Erwartung siehe unten |
-| **JTAG** (10-pol., Core) | JTAG am Core-Modul – Belegung **nicht gemessen**, kein verbreiteter Standard bekannt |
+| **Multi-ICE** (20-pol., Baseboard, CON1) | ARM-Standard-JTAG – **gemessen** (2026-12-06) |
+| **JTAG** (10-pol., Core) | gemessen, eigene Belegung, **Pin 10 = +5 V** |
 
-Erwartete Belegung des 20-poligen ARM-JTAG (Multi-ICE-Standard) – **noch am Board zu prüfen**:
+**Multi-ICE (20-pol.)** – Spannungen gemessen, Belegung entspricht dem ARM-Standard:
+
+| Pin | Signal | gemessen | Core-JTAG | Pin | Signal |
+|---|---|---|---|---|---|
+| 1 | VTref | 3,3 V | – | 2 | Vsupply 3,3 V (nicht zum Core-JTAG) |
+| 3 | nTRST | wie erwartet | 7 | 4 | GND |
+| 5 | TDI | wie erwartet | 6 | 6 | GND |
+| 7 | TMS | wie erwartet | 5 | 8 | GND |
+| 9 | TCK | wie erwartet | 8 | 10 | GND |
+| 11 | RTCK | wie erwartet | – | 12 | GND |
+| 13 | TDO | wie erwartet | 3 | 14 | GND |
+| 15 | nSRST | wie erwartet | – (Weg zum RESET-Taster ungeprüft) | 16 | GND |
+| 17 | DBGRQ | wie erwartet | – | 18 | GND |
+| 19 | DBGACK | wie erwartet | – | 20 | GND |
+
+**Core-JTAG (10-pol.)** – per Durchgang zur Multi-ICE und Spannungsmessung:
 
 | Pin | Signal | Pin | Signal |
 |---|---|---|---|
-| 1 | VTref (3,3 V) | 2 | Vsupply (3,3 V) |
-| 3 | nTRST | 4 | GND |
-| 5 | TDI | 6 | GND |
-| 7 | TMS | 8 | GND |
-| 9 | TCK | 10 | GND |
-| 11 | RTCK | 12 | GND |
-| 13 | TDO | 14 | GND |
-| 15 | nSRST | 16 | GND |
-| 17 | DBGRQ | 18 | GND |
-| 19 | DBGACK | 20 | GND |
+| 1 | 3,3 V | 2 | 3,3 V |
+| 3 | TDO | 4 | **0 V, aber kein GND** – vermutl. JTAGSEL (interner Pull-down), nicht belegt |
+| 5 | TMS | 6 | TDI |
+| 7 | nTRST | 8 | TCK |
+| 9 | GND | 10 | **+5 V** (gemessen 5,0002 V) – **nicht mit 3,3-V-Signalen verbinden!** |
 
-Prüfbar mit Multimeter (Pin 1/2 = 3,3 V, gerade Pins = GND) und Durchgang zu den Core-JTAG-Pins.
-Nutzen: Debugging/Flashen mit OpenOCD und einem JTAG-Adapter (der Bus Pirate 6 hat einen JTAG-Modus).
+Nutzen: Debugging/Flashen mit OpenOCD und einem JTAG-Adapter an der Multi-ICE-Leiste (der Bus Pirate 6 hat einen JTAG-Modus).
 
 ### Noch nicht vermessen
 
@@ -251,7 +260,7 @@ TFTP-Server: `sudo atftpd --daemon --no-fork --bind-address 10.10.1.178 --user f
 2. **Echtzeituhr**: Backup-Versorgung aus der CR1220 kommt nicht an (Batteriepfad zum Core durchmessen).
 3. **S6**: Leitung endet an J2D Pin 180 ohne CPU-Verbindung – nur per Drahtbrücke an einen freien GPIO nutzbar.
 4. **Image Extend, BUS Extend, restliche CON4-Pins** vermessen (Logic Analyzer).
-5. **Multi-ICE (20-pol.) und Core-JTAG (10-pol.)** vermessen: Belegung prüfen, ggf. mit OpenOCD ansprechen.
+5. **JTAG**: Belegung gemessen; offen: Core-JTAG Pin 4 (JTAGSEL?), nSRST-Weg, Test mit OpenOCD/Bus Pirate.
 6. **USB**: beide Host-Buchsen einzeln prüfen, USB-Device (Gadget) testen.
 7. **Watchdog** (Probe -22).
 8. Entscheidung **LEDs D1–D4 vs. USART2/3** für den Kernel im DataFlash; RTS1/CTS1 im Device Tree eintragen.
