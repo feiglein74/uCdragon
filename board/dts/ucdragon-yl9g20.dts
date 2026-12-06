@@ -10,8 +10,14 @@
 	model = "uCdragon YL-9G20";
 	compatible = "ucdragon,yl9g20", "atmel,at91sam9g20", "atmel,at91sam9";
 
-	/* WM8731 antwortet nicht auf I2C 0x1b – Verdrahtung unbekannt */
-	/delete-node/ sound;
+	/* Sound wie Atmel-EK: WM8731 (U10) auf I²C 0x1b, SSC0, MCLK = PCK0 auf PC1.
+	 * Der Codec antwortet nur mit laufendem MCLK und ist write-only (i2cdetect -r findet ihn nicht).
+	 * Deshalb: PC1-Pinmux am Codec-Knoten (aktiv vor dessen Probe) statt am Sound-Knoten,
+	 * und Kernel-Patch board/patches/linux/0001-* (MCLK ab Probe dauerhaft an). */
+	sound {
+		/delete-property/ pinctrl-names;
+		/delete-property/ pinctrl-0;
+	};
 
 	/* EK-Taster (PA30/PA31) passen nicht zu diesem Board; EK-LEDs stehen nur in at91sam9g20ek.dts (nicht inkludiert) */
 	/delete-node/ gpio-keys;
@@ -163,5 +169,6 @@
 };
 
 &wm8731 {
-	status = "disabled";
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_pck0_as_mck>;
 };

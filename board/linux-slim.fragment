@@ -13,9 +13,11 @@ CONFIG_KERNEL_XZ=y
 # CONFIG_FB is not set
 # CONFIG_MEDIA_SUPPORT is not set
 # CONFIG_BACKLIGHT_CLASS_DEVICE is not set
-# Sound (WM8731 antwortet nicht)
-# CONFIG_SOUND is not set
-# CONFIG_SND is not set
+# Sound: nur ASoC für WM8731, übrige Sound-Treiber aus
+# CONFIG_SND_DRIVERS is not set
+# CONFIG_SND_ARM is not set
+# CONFIG_SND_SPI is not set
+# CONFIG_SND_USB is not set
 # NAND / UBI (U4 unbestückt)
 # CONFIG_MTD_RAW_NAND is not set
 # CONFIG_MTD_UBI is not set

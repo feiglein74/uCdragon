@@ -1,0 +1,29 @@
+From: uCdragon bring-up
+Subject: [PATCH] ASoC: wm8731: keep MCLK enabled from probe on
+
+The WM8731 on the uCdragon YL-9G20 does not ACK on I2C without MCLK,
+so the reset in wm8731_init() fails with -ENXIO. Enable MCLK before
+the first register access and keep it running.
+
+---
+--- a/sound/soc/codecs/wm8731.c
++++ b/sound/soc/codecs/wm8731.c
+@@ -580,6 +580,18 @@
+ 		}
+ 	}
+ 
++	/*
++	 * Some boards (e.g. uCdragon YL-9G20) only ACK on the 2-wire control
++	 * interface while MCLK is running, so keep MCLK enabled from probe on.
++	 */
++	if (wm8731->mclk) {
++		ret = clk_prepare_enable(wm8731->mclk);
++		if (ret) {
++			dev_err(dev, "Failed to enable MCLK: %d\n", ret);
++			return ret;
++		}
++	}
++
+ 	mutex_init(&wm8731->lock);
+ 
+ 	for (i = 0; i < ARRAY_SIZE(wm8731->supplies); i++)

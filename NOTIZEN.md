@@ -240,3 +240,18 @@ Reihe D1–D4 neben dem Batteriehalter, alle **active-low** (Low = an).
   - Takt aus: `devmem 0xFFFFFC04 32 0x100` (SCDR), `devmem 0xFFFFF800 32 0x2` (PER PC1)
 - Folge: **PC1/AD1 ist MCLK zum Codec**, kein freier ADC-Eingang (die ~1,9 V an AD1 = XTI-Ruhepegel des Codec-Oszillators)
 - Fazit: Anbindung wie Atmel-EK (I²C 0x1b, SSC0, PCK0 auf PC1) → EK-Sound-Knoten im DT + ALSA im Kernel sollte reichen
+
+### Sound in Betrieb genommen (2026-12-06, bisher nur per TFTP im RAM getestet)
+- Kernel: `board/linux.fragment` → SOUND/SND/SND_SOC + `SND_AT91_SOC_SAM9G20_WM8731` (zieht WM8731_I2C + SSC-PDC);
+  `board/linux-slim.fragment` schaltet nur übrige Sound-Treiber (USB/SPI/ARM/DRIVERS) ab
+- Kernel-Patch `board/patches/linux/0001-ASoC-wm8731-keep-MCLK-enabled-from-probe-on.patch`
+  (Codec ACKt nur mit MCLK; ohne Patch: „wm8731 1-001b: Failed to issue reset: -6“), eingebunden über `BR2_LINUX_KERNEL_PATCH`
+- DTS: EK-Sound-Knoten aktiv, PC1-Pinmux (pinctrl_pck0_as_mck) vom Sound- an den Codec-Knoten verschoben
+- Ergebnis: `ALSA device list: #0: wm8731 @ AT91SAMG20EK`, `aplay` läuft (MCLK 11,98 MHz, hw_ptr ≈ 48 kHz),
+  Register während Wiedergabe ok (R4=0x12 DACSEL, R5=0x00 unmute, R6=0x65 DAC+OUT an, R7=0x42 Master/I²S, R9=1 aktiv)
+- Mixer: `amixer sset "Output Mixer HiFi" on; amixer sset Master -- -30dB`
+- **Problem: im Kopfhörer an der blauen Buchse nichts zu hören.** Blau = vermutl. Line-In. Aufnahme nicht testbar
+  (EK-Maschinentreiber ist `.playback_only = true`). Nächster Schritt: AC-Messung an U10 Pin 9/10 (HP), 12/13 (Line Out)
+  und an der blauen Buchse bei 1-kHz-Dauerton (`/tmp/tone1k.wav`, Master 0 dB, Kopfhörer abgezogen)
+- `speaker-test` fehlt im Rootfs → Testtöne als WAV auf dem Laptop erzeugen und per `aplay` abspielen
+- DataFlash enthält weiterhin den Kernel OHNE Sound (Stand Taster/LEDs)

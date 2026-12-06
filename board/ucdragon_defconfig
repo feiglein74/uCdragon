@@ -11,6 +11,7 @@ BR2_SYSTEM_DHCP="eth0"
 BR2_LINUX_KERNEL=y
 BR2_LINUX_KERNEL_DEFCONFIG="at91_dt"
 BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="/home/feig/uCdragon/board/linux.fragment /home/feig/uCdragon/board/linux-slim.fragment"
+BR2_LINUX_KERNEL_PATCH="/home/feig/uCdragon/board/patches/linux"
 BR2_LINUX_KERNEL_ZIMAGE=y
 BR2_LINUX_KERNEL_DTS_SUPPORT=y
 BR2_LINUX_KERNEL_INTREE_DTS_NAME="microchip/at91sam9g20ek"
