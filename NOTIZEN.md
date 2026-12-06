@@ -302,3 +302,14 @@ Reihe D1–D4 neben dem Batteriehalter, alle **active-low** (Low = an).
 - **CTS0 (PB27)**: BP IO7 `A 7`/`a 7` → PB27-Pinpegel (PIOB_PDSR Bit 27) folgt 1/0 (2× reproduziert); PB29 (P2) bleibt unberührt
   - US_CSR Bit 23 zeigte keine Änderung – Bitposition aus dem Gedächtnis, nicht verifiziert
 - DTR0/DSR0/DCD0/RI0 (PB24/PB22/PB23/PB25) sind im Treiber gemuxt, mit der Plank aber nicht testbar (keine BP-IOs dafür) → offen
+
+### Zusammenfassung RS232-Buchsen (2026-12-06)
+
+| Buchse | UART / Linux | Leitungen laut Prozessor-Datenblatt | Pegelwandler | an der Buchse gemessen |
+|--------|--------------|--------------------------------------|--------------|------------------------|
+| DEBUG (mitte) | DBGU / ttyS0 | TX, RX | MAX3232 | TX, RX (Konsole) |
+| P3 | USART0 / ttyS1 | TX, RX, RTS, CTS, **DTR, DSR, DCD, RI** | MAX3243 (3 Treiber / 5 Empfänger = volle DTE) | TX, RX, RTS, CTS |
+| P2 | USART1 / ttyS2 | TX, RX, RTS, CTS (USART1/2 haben laut Datenblatt nur RTS/CTS) | MAX3232 | TX, RX, RTS, CTS |
+
+- DTR/DSR/DCD/RI an P3: naheliegend (MAX3243, Treiber hat PB22–PB25 gemuxt), aber **nicht gemessen** → Multimeter/Logic Analyzer an Pin 1/4/6/9
+- Weitere UARTs nur TTL: USART2 an #7 (GND/RX/TX), USART3/4/5 an CON4
