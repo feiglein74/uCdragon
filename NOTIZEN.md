@@ -360,3 +360,11 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
 - Aliase serial0..6 kommen aus at91sam9260.dtsi (feste ttyS-Nummern)
 - CON4: 6 Signalpins bestätigt; die übrigen 4 Pins (vermutl. GND/3,3 V) noch nicht gemessen
 - Pegel CON4/#7: TTL 3,3 V laut Aufdruck/Pins (nicht separat gemessen) – nur TTL-Adapter/Bus-Pirate-IOs anschließen
+
+## JTAG-Test (2026-12-06)
+- Bus Pirate 6 an Multi-ICE: IO0=TDI(5), IO1=TMS(7), IO2=TCK(9), IO3=TDO(13), IO4=nTRST(3), VOUT=VTref(1, 3,2 V), GND(4); PSU aus
+- `bluetag jtag -c 5` und `-c 5 -d`: „No JTAG devices found“
+- Handbetrieb im DIO-Modus (`tools/bp_jtag_idcode.py`, `A/a <pin>` setzen, `@ <pin>` lesen): **IDCODE 0x0792603F** = ARM926EJ-S ✓
+- Adapter geprüft: Pitaya-Link (0d28:0204, DAPLink 0254) → „CMSIS-DAP: JTAG not supported“;
+  CMSIS-DAP_LU (jixin.pro, c251:f001) → Firmware meldet JTAG, Stecker hat aber nur 3V3/GND/TXD/RXD/5V/SWD/SCL/RST → kein TDI/TDO
+- OpenOCD 0.12 installiert, `target/at91sam9g20.cfg` (erwartet _CPUTAPID 0x0792603f)

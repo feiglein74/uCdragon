@@ -133,7 +133,13 @@ Frei nutzbar ist eigentlich nur AD2 (AD3 eingeschränkt).
 | 7 | nTRST | 8 | TCK |
 | 9 | GND | 10 | **+5 V** (gemessen 5,0002 V) – **nicht mit 3,3-V-Signalen verbinden!** |
 
-Nutzen: Debugging/Flashen mit OpenOCD und einem JTAG-Adapter an der Multi-ICE-Leiste (der Bus Pirate 6 hat einen JTAG-Modus).
+**Funktionstest (2026-12-06):** IDCODE über Multi-ICE mit Bus Pirate 6 (DIO-Modus, Bit-Banging, `tools/bp_jtag_idcode.py`)
+gelesen: **`0x0792603F`** = ARM926EJ-S (Teil 0x7926, Hersteller 0x01F) – TCK/TMS/TDI/TDO/nTRST funktionieren.
+`bluetag jtag` des Bus Pirate fand das Gerät nicht (auch nicht mit `-d`), Ursache unbekannt.
+
+Für volles Debugging: OpenOCD 0.12 mit `target/at91sam9g20.cfg` + JTAG-fähigem Adapter (FT2232H, J-Link).
+Ungeeignet, da nur SWD am Stecker: Pitaya-Link (DAPLink v0254, Firmware ohne JTAG) und „CMSIS-DAP_LU“ (jixin.pro,
+c251:f001 – Firmware kann JTAG, aber kein TDI/TDO am Stecker). Der ARM926EJ-S hat kein SWD.
 
 ### Noch nicht vermessen
 
@@ -260,7 +266,7 @@ TFTP-Server: `sudo atftpd --daemon --no-fork --bind-address 10.10.1.178 --user f
 2. **Echtzeituhr**: Backup-Versorgung aus der CR1220 kommt nicht an (Batteriepfad zum Core durchmessen).
 3. **S6**: Leitung endet an J2D Pin 180 ohne CPU-Verbindung – nur per Drahtbrücke an einen freien GPIO nutzbar.
 4. **Image Extend, BUS Extend, restliche CON4-Pins** vermessen (Logic Analyzer).
-5. **JTAG**: Belegung gemessen; offen: Core-JTAG Pin 4 (JTAGSEL?), nSRST-Weg, Test mit OpenOCD/Bus Pirate.
+5. **JTAG**: Belegung gemessen, IDCODE gelesen; offen: Core-JTAG Pin 4 (JTAGSEL?), nSRST-Weg, Debugging mit OpenOCD (Adapter fehlt).
 6. **USB**: beide Host-Buchsen einzeln prüfen, USB-Device (Gadget) testen.
 7. **Watchdog** (Probe -22).
 8. Entscheidung **LEDs D1–D4 vs. USART2/3** für den Kernel im DataFlash; RTS1/CTS1 im Device Tree eintragen.
