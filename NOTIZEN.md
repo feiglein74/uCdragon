@@ -534,3 +534,6 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
   Watchdog-Dienst läuft, UBIFS-Recovery sauber. Das Skript braucht ~11 s bis zum Puls (Bus-Pirate-Terminal).
 - Übrige BP-Leitungen: IO0/IO1/IO4 offen, IO2 3,2 V. **IO3 steckte vorher fälschlich auf Pin 15 (nSRST)** statt auf Pin 13 (TDO) – daher die 3,3 V –
   und ist jetzt abgezogen (Angabe des Benutzers). JTAG ist nicht verkabelt; vor einem JTAG-Test alle Leitungen neu nach Tabelle stecken. `TODO.md` angelegt (alle offenen Punkte).
+- **JTAG neu verkabelt und geprüft (2026-12-23 ~19:55):** BP6 IO0=TDI(5), IO1=TMS(7), IO2=TCK(9), IO3=TDO(13), IO4=nTRST(3), IO6=nSRST(15),
+  Vout=VTref(1). Ruhepegel: TDI 2,9 V, TMS 3,0 V, TCK 3,0 V, nTRST 3,2 V, nSRST 3,3 V; TDO 0 V/hochohmig (folgt dem BP-Pull-up).
+  `tools/bp_jtag_idcode.py` bei beschäftigter CPU: **IDCODE 0x0792603F** ✓. Danach BP wieder in HiZ.

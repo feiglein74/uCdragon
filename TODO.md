@@ -29,7 +29,7 @@ Stand: 2026-12-23 – Kernel und Root-FS im NAND, Rückfall-Kernel im DataFlash,
 - [ ] `tools/samba_dataflash.py`: FTDI-Latenz selbst prüfen/hinweisen (`latency_timer` = 1 macht es ~10× schneller).
 - [ ] `tools/write_nand_rootfs.sh` noch einmal komplett durchlaufen lassen (der Host-Schlüssel-Schritt wurde nach dem ersten Lauf korrigiert
       und seitdem nur von Hand ausgeführt).
-- [x] Bus Pirate: **nSRST** (Multi-ICE Pin 15) an IO6 + GND → Reset aus der Ferne: `tools/bp_reset.py` (2026-12-23). Die übrigen JTAG-Leitungen sind nicht verkabelt.
+- [x] Bus Pirate: **nSRST** (Multi-ICE Pin 15) an IO6 + GND → Reset aus der Ferne: `tools/bp_reset.py` (2026-12-23). JTAG komplett verkabelt und per IDCODE geprüft.
 - [ ] `tools/samba_probe.py`, `spi_probe.py`, `twi_probe.py`: Port als Parameter (laufen auch über DEBUG `/dev/ttyUSB0`, nicht nur USB).
 - [ ] Jumper J1: neuen Jumper mit strammer Feder besorgen (Kontaktproblem am 2026-12-23).
 
