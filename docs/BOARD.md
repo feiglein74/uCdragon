@@ -4,7 +4,7 @@ Baseboard **YL-9G20-DEV-V1.1** mit Core-Modul **YL-9G20-CORE-V1.1** (Atmel AT91S
 Alles hier ist durch Messung, Test oder Datenblatt belegt – wo nicht, steht es ausdrücklich dabei.
 Das ausführliche Protokoll mit allen Zwischenschritten steht in [`NOTIZEN.md`](../NOTIZEN.md).
 
-Stand: 2026-12-06 · Linux 6.19.14 (Buildroot 2026.02.3) · eigener Device Tree [`board/dts/ucdragon-yl9g20.dts`](../board/dts/ucdragon-yl9g20.dts)
+Stand: 2026-12-23 · Linux 6.19.14 (Buildroot 2026.02.3) · eigener Device Tree [`board/dts/ucdragon-yl9g20.dts`](../board/dts/ucdragon-yl9g20.dts)
 
 ---
 
@@ -14,7 +14,8 @@ Stand: 2026-12-06 · Linux 6.19.14 (Buildroot 2026.02.3) · eigener Device Tree 
 |---|---|---|
 | CPU AT91SAM9G20, 396 MHz, 64 MB SDRAM | läuft | – |
 | DataFlash AT45DB321D (4 MB) | Bootloader + Kernel | `/dev/mtd0..3` |
-| SD-Karte (Buchse „SD Card B“) | Root-Dateisystem | `/dev/mmcblk0p1` |
+| NAND K9F1G08U0B (128 MB SLC, U4) | **Root-Dateisystem** (UBI/UBIFS) | `ubi0:rootfs` auf mtd5, mtd4 reserviert |
+| SD-Karte (Buchse „SD Card B“) | Rückfall-Root (Stand 2026-12-23), sonst frei | `/dev/mmcblk0p1` |
 | Ethernet (DM9161A, RMII) | DHCP, SSH, NTP | `eth0` |
 | 7 serielle Schnittstellen | alle getestet | `ttyS0..6` |
 | Taster S1–S5 | Linux-Tasten | `/dev/input/event0` |
@@ -28,7 +29,6 @@ Stand: 2026-12-06 · Linux 6.19.14 (Buildroot 2026.02.3) · eigener Device Tree 
 | USB-Host (2× Typ A) | beide Buchsen getestet (Host 0 = usb 1-1, Host 1 = usb 1-2), Full-Speed, Stick ≈ 1 MB/s | `/dev/sdX`, `/dev/ttyACMx`, HID |
 | USB-Device | nicht getestet (Gadget-Treiber im Kernel aus) | – |
 | Watchdog | Treiber-Probe scheitert (-22) | – |
-| NAND (U4) | nicht bestückt | – |
 
 ---
 
@@ -38,7 +38,7 @@ Stand: 2026-12-06 · Linux 6.19.14 (Buildroot 2026.02.3) · eigener Device Tree 
 |---|---|---|---|
 | U1 (Core) | AT91SAM9G20 | CPU, Quarz 18,432 MHz | Core oben |
 | U2, U3 (Core) | SDRAM (Aufdruck abgeschliffen) | 2× 32 MB | Core oben |
-| U4 (Core) | – | NAND-Platz, **unbestückt** | Core oben |
+| U4 (Core) | Samsung K9F1G08U0B (TSOP48) | NAND 128 MB SLC, 3,3 V – **nachbestückt 2026-12-23** | Core oben |
 | U6 (Core) | AT45DB321D | SPI-DataFlash 4 MB | Core oben, neben J1 |
 | U5 (Core) | I²C-EEPROM ≥ 24C32 | Adresse 0x50, leer | Core, neben JTAG |
 | U6 (Base) | Davicom DM9161A (LQFP-48) | Ethernet-PHY | Unterseite, unter dem Core |
@@ -57,7 +57,8 @@ Fotos: [`docs/fotos/`](fotos/) (Ober-/Unterseite, Detailaufnahmen).
 
 | Jumper | Funktion |
 |---|---|
-| **J1** (Core) | DataFlash-Chip-Select. **Gesteckt** = Start aus DataFlash. **Offen** = DataFlash abgehängt → Boot-ROM startet SAM-BA über USB (Notfall-Recovery) |
+| **J1** (Core) | DataFlash-Chip-Select. **Gesteckt** = Start aus DataFlash. **Kontakt war 2026-12-23 unzuverlässig** (Board blieb in SAM-BA, Lesefehler, 1 Byte im Kernel verfälscht) → Stifte verlöten. **Offen** = DataFlash abgehängt → Boot-ROM startet SAM-BA über USB (Notfall-Recovery) |
+| **J3** (Core, neben U4) | NAND freischalten: **gesteckt** = NAND erreichbar (U-Boot `NAND: 128 MiB`), offen = Chip antwortet nicht. J3 führt zu **U4 Pin 9 (CE#)** – Chip-Select des NAND, Gegenstück zu J1 (vom Benutzer gemessen 2026-12-23) |
 | **BEEP_EN** | verbindet den Piezo-Treiber mit PA26 |
 
 ---
@@ -89,6 +90,33 @@ Fotos: [`docs/fotos/`](fotos/) (Ober-/Unterseite, Detailaufnahmen).
 - Achtung: **#7 ist nicht die Debug-Konsole**, obwohl sie direkt darunter sitzt.
 - PB8–PB11 sind zugleich die LEDs D1–D4 → **entweder** LEDs **oder** USART2/3 (siehe unten).
 
+#### Doppelbelegung der CON4-Pins (Datenblatt DS60001516A, Tab. 9-2/9-3)
+
+| CON4 | Pin | Peripherie A | Peripherie B | auf dem Board zusätzlich |
+|---|---|---|---|---|
+| TXD3 | PB10 | **TXD3** | ISI_D8 | **LED D3** |
+| RXD3 | PB11 | **RXD3** | ISI_D9 | **LED D4** |
+| TXD4 | PA31 | SCK0 (Takt USART0) | **TXD4** | – |
+| RXD4 | PA30 | SCK2 (Takt USART2) | **RXD4** | – |
+| TXD5 | PB12 | **TXD5** | ISI_D10 | – |
+| RXD5 | PB13 | **RXD5** | ISI_D11 | – |
+
+- Jeder Pin ist außerdem als GPIO nutzbar.
+- USART4 liegt auf **Peripherie B**. Solange USART4 aktiv ist, fehlen SCK0/SCK2, USART0 und USART2 laufen dann nur asynchron (für RS232 egal).
+- ISI_D8–D11 sind die oberen Bits der Kamera-Schnittstelle. Eine 8-Bit-Kamera braucht sie nicht, erst 10/12 Bit kollidiert mit USART3/5. Wie „Image Extend“ belegt ist, ist noch offen.
+
+#### Was die Pins können
+
+- **GPIO** (`gpiochip`/libgpiod): Ein-/Ausgang, Schmitt-Trigger-Eingang, interner Pull-up 40–190 kΩ (typ. 75 kΩ),
+  **kein** Pull-down; Multi-Drive (Open-Drain, z. B. für Busse mit externem Pull-up); Glitch-Filter am Eingang.
+- **Interrupt**: Pegelwechsel-Interrupt auf jedem Pin. Der SAM9G20 kennt nur „beide Flanken“; nur steigende oder nur fallende Flanke filtert die Software.
+- **Elektrisch**: 3,3 V (VDDIOP), V_IL ≤ 0,8 V, V_IH ≥ 2 V, max. **8 mA** je Pin, **nicht 5-V-tolerant**.
+- **USART-Funktionen** (nur TXD/RXD herausgeführt): normales UART, IrDA, Manchester. RS485 mit automatischer
+  Richtungsumschaltung braucht RTS, das an CON4 nicht anliegt.
+- **Bit-Banging** per Linux-Treiber: `i2c-gpio`, `spi-gpio`, `w1-gpio` (1-Wire), `pwm-gpio` (Software-PWM, ungenau),
+  `gpio-keys`, `gpio-leds`, `rotary-encoder`.
+- **Nicht möglich**: Hardware-PWM, Timer-I/O (TIOA/B) und ADC liegen nicht auf diesen Pins.
+
 ### ADC-Leiste AD0–AD3 (2×4, neben Ethernet, Pin 1 = Pfeil)
 
 | Pin | Funktion | Pin | Funktion |
@@ -100,6 +128,20 @@ Fotos: [`docs/fotos/`](fotos/) (Ober-/Unterseite, Detailaufnahmen).
 
 ADC: 10 Bit, Vref 3,3 V, 3,2227 mV pro Schritt. Lesen: `cat /sys/bus/iio/devices/iio:device0/in_voltage0_raw`.
 Frei nutzbar ist eigentlich nur AD2 (AD3 eingeschränkt).
+
+#### Doppelbelegung der ADC-Pins (Datenblatt DS60001516A, Tab. 9-4)
+
+| Pin | Peripherie A | Peripherie B | Analog | auf dem Board | nutzbar |
+|---|---|---|---|---|---|
+| PC0 | – | SCK3 (Takt USART3) | AD0 | **Poti** fest verdrahtet | nur als Poti-Eingang |
+| PC1 | – | **PCK0** | AD1 | **MCLK → WM8731** (XTI) | **belegt**, solange Audio läuft |
+| PC2 | – | PCK1 (2. Taktausgang) | AD2 | frei | ADC, GPIO oder Taktausgang |
+| PC3 | – | SPI1_NPCS3 | AD3 | hochgezogen (≈ 3,0 V, Ursache offen) | nur Quellen, die den Pull-up überstimmen |
+
+- Die Pins werden aus VDDANA (3,3 V) versorgt. Als GPIO gelten dieselben Werte wie oben (Pull-up, 8 mA, nicht 5-V-tolerant).
+- AD1 als ADC-Eingang würde den Codec-Takt kurzschließen. Ohne Audio wäre PC1 frei, der WM8731 hängt aber trotzdem an XTI.
+- Am Poti (AD0) kann eine externe Quelle an der Leiste nur gegen den Schleifer arbeiten. Für eigene Messungen deshalb AD2 nehmen.
+- Wer mehr Analogeingänge braucht, schließt einen externen ADC an, z. B. über I²C (`/dev/i2c-1`) oder `spi-gpio`.
 
 ### JTAG
 
@@ -117,9 +159,9 @@ Frei nutzbar ist eigentlich nur AD2 (AD3 eingeschränkt).
 | 5 | TDI | wie erwartet | 6 | 6 | GND |
 | 7 | TMS | wie erwartet | 5 | 8 | GND |
 | 9 | TCK | wie erwartet | 8 | 10 | GND |
-| 11 | RTCK | wie erwartet | – | 12 | GND |
+| 11 | RTCK | **bleibt 0 V** – folgt TCK nicht, auch nicht bei beschäftigter CPU (BP6-Messung 2026-12-07); vermutl. nicht zur CPU geführt | – | 12 | GND |
 | 13 | TDO | wie erwartet | 3 | 14 | GND |
-| 15 | nSRST | wie erwartet | – (Weg zum RESET-Taster ungeprüft) | 16 | GND |
+| 15 | nSRST | 3,3 V Ruhe; **Low-Puls löst Board-Reset aus** (BP6-Test 2026-12-07, RomBOOT ~0,3 s nach Loslassen) | – | 16 | GND |
 | 17 | DBGRQ | wie erwartet | – | 18 | GND |
 | 19 | DBGACK | wie erwartet | – | 20 | GND |
 
@@ -135,7 +177,7 @@ Frei nutzbar ist eigentlich nur AD2 (AD3 eingeschränkt).
 
 **Funktionstest (2026-12-06):** IDCODE über Multi-ICE mit Bus Pirate 6 (DIO-Modus, Bit-Banging, `tools/bp_jtag_idcode.py`)
 gelesen: **`0x0792603F`** = ARM926EJ-S (Teil 0x7926, Hersteller 0x01F) – TCK/TMS/TDI/TDO/nTRST funktionieren.
-`bluetag jtag` des Bus Pirate fand das Gerät nicht (auch nicht mit `-d`), Ursache unbekannt.
+`bluetag jtag` des Bus Pirate findet das Gerät **nur, wenn die CPU beschäftigt ist** (z. B. `while :; do :; done &`): im Linux-Idle stoppt der PMC den Prozessortakt (Datenblatt Kap. 25.3), der ARM926 synchronisiert TCK mit diesem Takt → Flanken gehen verloren. Verifiziert 2026-12-07: Pinout TDI=IO0 TDO=IO3 TCK=IO2 TMS=IO1 TRST=IO4, IDCODE 0x0792603F. **Lösung (verifiziert 2026-12-07): Kernel mit `nohlt` booten** — dann findet `bluetag` das Gerät auch im Leerlauf (30/30). RTCK (Pin 11) liegt nicht an, adaptiver Takt ist hier nicht möglich.
 
 Für volles Debugging: OpenOCD 0.12 mit `target/at91sam9g20.cfg` + JTAG-fähigem Adapter (FT2232H, J-Link).
 Ungeeignet, da nur SWD am Stecker: Pitaya-Link (DAPLink v0254, Firmware ohne JTAG) und „CMSIS-DAP_LU“ (jixin.pro,
@@ -146,9 +188,40 @@ c251:f001 – Firmware kann JTAG, aber kein TDI/TDO am Stecker). Der ARM926EJ-S 
 | Anschluss | Vermutung |
 |---|---|
 | **Image Extend** (unbestückt) | Kamera-Schnittstelle ISI (ISI_D0–7 = PB20–27, PCK/VSYNC/HSYNC/MCK = PB28–31, D8–11 = PB10–13) – kollidiert mit USART0-Modemleitungen, RTS1/CTS1 und USART3/5 |
-| **BUS Extend** | Adress-/Datenbus des Prozessors |
+| **BUS Extend** (2×25, 2 mm, direkt unter Core-Leiste J2B) | Adress-/Datenbus des Prozessors, vermutlich J2B 1:1 – siehe unten |
 | USB-Device (Typ B) | nicht getestet (Gadget-Treiber im Kernel aus) |
 | blaue Audiobuchse | vermutlich Line-In; am Ausgang ist bisher kein Ton messbar |
+
+#### Port C / Speicherbus – Registerstand (2026-12-13, laufendes Linux)
+
+| Register | Wert | Bedeutung |
+|---|---|---|
+| SDRAMC_CR `0xFFFFEA08` | `0xA6339379` | **32-Bit-Bus** (DBW = 0), 9 Spalten, 13 Zeilen, 4 Bänke, CAS 3 → 64 MB |
+| EBI_CSA `0xFFFFEF1C` | `0x0001000A` | CS1 = SDRAM, CS3 = NAND (Chip nicht bestückt), **VDDIOM = 3,3 V** |
+| PIOC_PSR `0xFFFFF808` | `0x0000FFDD` | PC0–PC15 GPIO außer PC1, PC5; PC16–PC31 Peripherie |
+| PIOC_OSR `0xFFFFF818` | `0x00004800` | Ausgänge: PC11, PC14 |
+| PIOC_ABSR `0xFFFFF870` | `0x00004802` | PC1 = Peripherie B (PCK0), sonst A |
+| PIOC_PDSR `0xFFFFF83C` | `0xFFFFFFDB` | alles High außer PC2, PC5 |
+
+| Pin | belegt durch | frei? |
+|---|---|---|
+| PC0 | Poti (AD0) | nein |
+| PC1 | PCK0 = MCLK WM8731 | nein |
+| PC2 | AD2 | ja (ADC-Leiste) |
+| PC3 | AD3, hochgezogen | eingeschränkt |
+| PC4, PC6, PC7, PC10 | Taster S3, S1, S2, S4 | nein (damit auch TIOB1/2, CTS3 weg) |
+| PC5 | A24 (Peripherie A, vom Bootloader gesetzt, Ausgang Low) | vermutlich frei |
+| PC8 | – (NCS4 / RTS3 / GPIO) | vermutlich frei |
+| PC9 | – (NCS5 / TIOB0 = Timer-Ausgang / GPIO) | vermutlich frei |
+| PC11 | Chip-Select DataFlash (SPI0 NPCS1) | **nein** |
+| PC12, PC13 | – (IRQ0 / FIQ / GPIO) | vermutlich frei |
+| PC14 | NANDCS, von U-Boot als Ausgang gesetzt (NAND fehlt) | vermutlich frei |
+| PC15 | – (NWAIT / IRQ1 / GPIO) | vermutlich frei |
+| PC16–PC31 | **SDRAM D16–D31** | **nein – tabu** |
+
+- PC4–PC31 hängen an VDDIOM: max. **2 mA** Ausgangsstrom, Pull-up 140–450 kΩ (schwächer als Port A/B).
+- Ob und wo PC5, PC8, PC9, PC12–PC15 an BUS Extend liegen, ist **noch nicht gemessen**
+  (`tools/gpio_watch.sh` starten, Leistenpins einzeln über 1 kΩ an GND; nie an D0–D31/A0–A22).
 
 ---
 
@@ -213,7 +286,7 @@ LOUT 12, ROUT 13, AVDD 14, VMID 16, MODE 21 (0 V = I²C), CSB 22 (High → 0x1b)
 
 ## Speicher und Boot
 
-**Startkette:** Boot-ROM → AT91Bootstrap → U-Boot 1.3.4 (2008) → Linux 6.19 → Root-FS auf SD.
+**Startkette:** Boot-ROM → AT91Bootstrap → U-Boot 1.3.4 (2008) → Linux 6.19 (alles aus dem DataFlash) → Root-FS im NAND (UBIFS). Die SD-Karte wird nicht mehr gebraucht.
 
 **DataFlash AT45DB321D** an SPI0 **NPCS1 (PC11)**, 528-Byte-Pages, in U-Boot ab 0xD0000000:
 
@@ -227,12 +300,23 @@ LOUT 12, ROUT 13, AVDD 14, VMID 16, MODE 21 (0 V = I²C), CSB 22 (High → 0x1b)
 **U-Boot-Environment** (aktuell):
 ```
 bootcmd=cp.b 0xD0042000 0x22000000 0x3DE000; bootm 0x22000000
-bootargs=console=ttyS0,115200 root=/dev/mmcblk0p1 rootwait rw
+bootargs=console=ttyS0,115200 ubi.mtd=rootfs root=ubi0:rootfs rootfstype=ubifs rw
+bootargs_sd=console=ttyS0,115200 root=/dev/mmcblk0p1 rootwait rw
 netboot=setenv autoload no; dhcp; setenv serverip 10.10.1.178; tftpboot 22000000 uImage-ucd; bootm 22000000
 ethaddr=02:9a:20:00:00:01
 ```
 Die Original-MAC 11:22:33:44:55:66 war eine Multicast-Adresse (kein Netzwerk möglich).
 U-Boot 1.3.4 lässt `ethaddr` nicht ändern → Environment direkt in den DataFlash geschrieben.
+
+**NAND K9F1G08U0B** (CS3, CE = PC14, R/B = PC13, Software-ECC, 0 Bad Blocks am 2026-12-23):
+
+| Bereich | Offset | Größe | Linux |
+|---|---|---|---|
+| nand-kernel | 0x0000000 | 8 MiB | mtd4 – reserviert, leer |
+| rootfs | 0x0800000 | 120 MiB | mtd5 – UBI, Volume `rootfs` (UBIFS, 106 MB nutzbar) |
+
+Rückfall auf SD am U-Boot-Prompt: `setenv bootargs ${bootargs_sd}; boot` (oder `tools/netboot.py … --root=/dev/mmcblk0p1`).
+Environment-Abbild: `flash/env_nandroot.bin` (vorher `flash/env_sdboot.bin`).
 
 **SD-Karte:** Buchse **„SD Card B“ = MCI-Slot A** (PA6–PA11), ohne Karten-Erkennungs-Pin (Polling).
 „SD Card A“ liegt vermutlich auf MCI-Slot B (PA0–PA5 = SPI0) und wird nicht genutzt.

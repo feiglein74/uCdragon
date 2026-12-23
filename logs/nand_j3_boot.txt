@@ -1,0 +1,53 @@
+reboot
+# Stopping dropbear sshd: OK
+Stopping crond: stopped /usr/sbin/crond (pid 96)
+OK
+Stopping ntp: OK
+Stopping network: macb fffc4000.ethernet eth0: Link is Down
+OK
+Stopping klogd: stopped /sbin/klogd (pid 53)
+OK
+Stopping syslogd: stopped /sbin/syslogd (pid 49)
+OK
+Seeding 256 bits without crediting
+Saving 256 bits of non-creditable seed for next boot
+umount: devtmpfs busy - remounted read-only
+EXT4-fs (mmcblk0p1): re-mounted c4aa9597-2dcc-4e99-b830-34bd369efc25 ro.
+The system is going down NOW!
+Sent SIGTERM to all processes
+Sent SIGKILL to all processes
+Requesting system reboot
+reboot: Restarting system�RomBOOT
+
+
+U-Boot 1.3.4 (Dec 12 2008 - 12:18:59)
+
+DRAM:  64 MB
+NAND:  128 MiB
+DataFlash:AT45DB321
+Nb pages:   8192
+Page Size:    528
+Size= 4325376 bytes
+Logical address: 0xD0000000
+Area 0:	D0000000 to D00041FF (RO) Bootstrap
+Area 1:	D0004200 to D00083FF      Environment
+Area 2:	D0008400 to D0041FFF (RO) U-Boot
+Area 3:	D0042000 to D0251FFF      Kernel
+Area 4:	D0252000 to D041FFFF      FS
+In:    serial
+Out:   serial
+Err:   serial
+Net:   macb0
+macb0: Starting autonegotiation...
+macb0: Autonegotiation complete
+macb0: link up, 100Mbps full-duplex (lpa: 0xc5e1)
+Hit any key to stop autoboot:  3  2  1  0 
+## Booting kernel from Legacy Image at 22000000 ...
+   Image Name:   Linux uCdragon
+   Image Type:   ARM Linux Kernel Image (uncompressed)
+   Data Size:    2919563 Bytes =  2.8 MB
+   Load Address: 20008000
+   Entry Point:  20008000
+   Verifying Checksum ... Bad Data CRC
+ERROR: can't get kernel image!
+U-Boot> 

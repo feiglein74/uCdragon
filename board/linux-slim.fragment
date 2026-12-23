@@ -18,10 +18,12 @@ CONFIG_KERNEL_XZ=y
 # CONFIG_SND_ARM is not set
 # CONFIG_SND_SPI is not set
 # CONFIG_SND_USB is not set
-# NAND / UBI (U4 unbestückt)
-# CONFIG_MTD_RAW_NAND is not set
-# CONFIG_MTD_UBI is not set
-# CONFIG_UBIFS_FS is not set
+# NAND (U4 = K9F1G08U0B, seit 2026-12-23 bestückt), Software-ECC wie im EK-Device-Tree; Root-FS als UBIFS auf UBI
+CONFIG_MTD_RAW_NAND=y
+CONFIG_MTD_NAND_ATMEL=y
+CONFIG_MTD_NAND_ECC_SW_HAMMING=y
+CONFIG_MTD_UBI=y
+CONFIG_UBIFS_FS=y
 # CONFIG_JFFS2_FS is not set
 # Touchscreen / Joystick
 # CONFIG_INPUT_TOUCHSCREEN is not set

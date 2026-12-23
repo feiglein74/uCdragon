@@ -129,9 +129,34 @@
 	};
 };
 
-/* NAND (U4) nicht bestückt */
+/* NAND (U4): Samsung K9F1G08U0B, 128 MB SLC, 2048+64, nachbestückt 2026-12-23. Jumper J3 muss gesteckt sein.
+ * Anbindung wie Atmel-EK (CS3, CE = PC14, R/B = PC13, ALE/CLE = A21/A22), von U-Boot 1.3.4 erkannt.
+ * Ohne nand-on-flash-bbt: der Kernel schreibt beim Start nichts in den Chip (BBT nur im RAM).
+ * EK-Partitionen (barebox usw.) entfernt. Eigene Aufteilung:
+ *   nand-kernel  8 MiB  – reserviert für einen Kernel im NAND (noch unbenutzt; U-Boot 1.3.4 kann `nand read`)
+ *   rootfs     120 MiB  – UBI, Volume „rootfs“ (UBIFS) = Root-Dateisystem ohne SD-Karte */
 &nand_controller {
-	status = "disabled";
+	status = "okay";
+
+	nand@3 {
+		/delete-property/ nand-on-flash-bbt;
+		/delete-node/ partitions;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "nand-kernel";
+				reg = <0x0 0x800000>;
+			};
+			partition@800000 {
+				label = "rootfs";
+				reg = <0x800000 0x7800000>;
+			};
+		};
+	};
 };
 
 &wm8731 {

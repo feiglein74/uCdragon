@@ -365,6 +365,15 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
 - Bus Pirate 6 an Multi-ICE: IO0=TDI(5), IO1=TMS(7), IO2=TCK(9), IO3=TDO(13), IO4=nTRST(3), VOUT=VTref(1, 3,2 V), GND(4); PSU aus
 - `bluetag jtag -c 5` und `-c 5 -d`: „No JTAG devices found“
 - Handbetrieb im DIO-Modus (`tools/bp_jtag_idcode.py`, `A/a <pin>` setzen, `@ <pin>` lesen): **IDCODE 0x0792603F** = ARM926EJ-S ✓
+- **2026-12-07 Ursache geklärt:** Linux-Idle stoppt den Prozessortakt (PMC, Datenblatt Kap. 25.3); ARM926 synchronisiert TCK mit CLK → bluetag-Flanken gehen verloren.
+  Mit beschäftigter CPU (`while :; do :; done &` auf der Konsole) findet Standard-`bluetag jtag -c 5`: TDI=IO0 TDO=IO3 TCK=IO2 TMS=IO1 TRST=IO4, IDCODE 0x0792603F (Atmel).
+- **bluetag liest IDCODE unzuverlässig (2026-12-07):** 30 Scans mit beschäftigter CPU → nur 4/30 korrekt, Fehler immer an Bitwechseln (TDO zu spät, TCK-Low-Phase ~40 ns). Mit 1 µs Mindest-Low-Phase (BP-Firmware-Fix, lokal) 30/30. Pinbelegung war immer richtig.
+- **`nohlt` löst das Idle-Problem (2026-12-07):** einmalig gebootet mit `setenv bootargs … nohlt` (ohne saveenv) → `/proc/cmdline` enthält nohlt, `top` zeigt 83 % idle, trotzdem `bluetag jtag -c 5` 30/30 mit IDCODE 0x0792603F **ohne Endlosschleife** (BP6-Firmware mit TDO-Settle-Fix #347). Zum Debuggen am laufenden Linux: mit `nohlt` booten.
+- **Boot-Fenster gemessen (2026-12-07, ohne nohlt, bluetag in Dauerschleife ab `reboot`):** RomBOOT/U-Boot/Countdown/Kernel-Start bis ~17 s: immer gefunden; 17–20 s (Treiber-Init): gemischt; ab ~20 s (Leerlauf, Login-Prompt bei 24 s): nie mehr (0/123). Skript: Bus-Pirate-Session `boot_window.py`.
+- **nSRST (Multi-ICE Pin 15) funktioniert (2026-12-07):** an BP6 IO6, Ruhepegel 3,3 V; DIO `a 6` (~0,2 s Low), dann `@ 6` (loslassen) → Konsole: RomBOOT, U-Boot startet. Damit ist `reset halt` (OpenOCD) möglich.
+- **OpenOCD-Weg (Stand 2026-12-07, noch nicht gebaut):** BP5/6 kann OpenOCD noch nicht; Plan: OCD-Untermodus im BP-Binärmodus `legacy4third` (OpenOCD-Treiber `buspirate`). Für dieses Board nötig: `reset halt` über nSRST (funktioniert), TCK nach Reset ≤ ~5 kHz (32-kHz-Takt), feste Rate statt RTCK (`adapter speed 0` aus `board/at91sam9g20-ek.cfg` geht hier nicht). Details in der buspirate-Skill `references/jtag.md`.
+- **RTCK (Multi-ICE Pin 11) gemessen 2026-12-07:** BP6 DIO, TCK=IO2 von Hand getaktet, RTCK an IO5 gepollt (20 ms Auflösung, 3 s Timeout): RTCK bleibt konstant 0, Leerlauf wie beschäftigte CPU, obwohl bluetag mit beschäftigter CPU funktioniert → RTCK am Stecker nicht nutzbar (Core-JTAG hat keinen RTCK-Pin; Verbindung zur CPU ungeprüft). Adaptiver Takt an diesem Board daher nicht möglich. Skript: Bus-Pirate-Session, `rtck_measure.py`.
+  Langsamer TCK allein (Versuchs-Firmware, 5 kHz) half nicht. Datenblätter/ARM-TRMs in `datenblaetter/`. Nach `bluetag` immer `m hiz` (BP hält Pins sonst getrieben).
 - Adapter geprüft: Pitaya-Link (0d28:0204, DAPLink 0254) → „CMSIS-DAP: JTAG not supported“;
   CMSIS-DAP_LU (jixin.pro, c251:f001) → Firmware meldet JTAG, Stecker hat aber nur 3V3/GND/TXD/RXD/5V/SWD/SCL/RST → kein TDI/TDO
 - OpenOCD 0.12 installiert, `target/at91sam9g20.cfg` (erwartet _CPUTAPID 0x0792603f)
@@ -383,3 +392,69 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
 - sha256 Image = sha256 Flash-Rücklesung = 79281d6b80be8465b2bf5260d6eb915d48511a88fcaf78b9a7a92e2efa9995b0
 - Neustart aus DataFlash geprüft: ttyS0–ttyS6, ALSA-Karte 0 (wm8731), gpio-keys vorhanden, keine LEDs in /sys/class/leds
 - Ältere Notiz „DataFlash enthält weiterhin den Kernel OHNE Sound“ ist damit überholt
+
+## NAND bestückt, Startproblem durch J1 (2026-12-23)
+- **U4 bestückt: Samsung K9F1G08U0B** (128 MB SLC, 3,3 V, TSOP48, Datecode 312; erwartete ID `EC F1 00 95 40`)
+- Danach startete das Board nicht mehr: nur `RomBOOT`, dann SAM-BA-Monitor auf DEBUG (115200, `V#` → `v1.5 Mar 12 2008`),
+  SDRAMC_CR auf Reset-Wert → AT91Bootstrap lief nie. **Ursache war nicht der NAND**, sondern **Kontaktproblem am Jumper J1**:
+  CPU trieb PC11 auf 0 V, an U6 Pin 4 (CS) lagen ≈ 1,7 V (schwebend). J1 neu gesteckt → Board bootet wieder bis zum Login.
+- Boot-Reihenfolge des ROM (Datenblatt DS60001516A Kap. 12): Serial-/DataFlash NPCS0 → NPCS1 → NAND → SD → SAM-BA.
+  Ein leerer NAND kann den DataFlash-Start also nicht verdrängen.
+- Diagnose ohne USB: der SAM-BA-Monitor antwortet auch auf DBGU (`/dev/ttyUSB0`); `tools/samba_probe.py`/`spi_probe.py` laufen damit,
+  wenn man den Port anpasst. Im Fehlerfall liefert der DataFlash JEDEC `FF FF FF FF` (eine gültige ID wurde mit dem Skript noch nie gelesen).
+- NAND-Read-ID über SAM-BA (CS3, CE = PC14, CLE = A22, ALE = A21 wie Atmel-EK) lieferte nur `FF` – **J3 (neben U4) war dabei offen**;
+  Funktion von J3 noch nicht gemessen (Vermutung: CE# des NAND, analog zu J1). U4 Pin 7 (R/B#) und Pin 8 (RE#) = 3,3 V.
+- Offen: J3 durchmessen (U4 Pin 9 CE#, Pin 19 WP#, Pin 12/37 VCC), stecken, `NAND:`-Zeile in U-Boot prüfen, NAND im Device Tree aktivieren.
+- **J3 gesteckt → U-Boot: `NAND: 128 MiB`**, `nand info`: „NAND 128MiB 3,3V 8-bit, sector size 128 KiB“ – Chip und Lötung funktionieren.
+- Kaltstart mit J3 lief bis Linux durch; beim anschließenden `reboot` aber `Verifying Checksum ... Bad Data CRC` (Log `logs/nand_j3_boot.txt`).
+  Am U-Boot-Prompt liest der gesamte DataFlash danach nur noch `FF` (auch 0xD0000000), obwohl Sekunden vorher Bootstrap, U-Boot und
+  uImage-Header korrekt gelesen wurden → DataFlash fällt **während des Betriebs** aus, gleiches Bild wie beim J1-Kontaktfehler. RAM stabil
+  (zwei Kopien identisch, CRC32 76a592a9 = 0x3DE000 × FF).
+- Weiter am U-Boot-Prompt: U6 Pin 4 (CS) im Ruhezustand 3,3 V (also verbunden). Von Hand per `mw`/`md` auf SPI0 (CS als GPIO PC11):
+  JEDEC `9F` → `FF`, Sekunden später Status `D7` → **`B4`** (gültig für AT45DB321D), danach liest U-Boot wieder korrekt:
+  Kernel-Daten-CRC 040c926b = uImage-Header, ganzer Bereich 1e761a78 = `tftp/uImage-ucd` + FF. **Inhalt des DataFlash ist unversehrt.**
+  Zwischendurch gesendetes `AB` (Resume from Deep Power-Down) hat nicht sofort gewirkt → eher **Wackelkontakt im CS-/SPI-Pfad (J1)** als Schlafmodus.
+- Mit `bootm 0x22000000` aus dem RAM gestartet; unter Linux 6× `head -c 2919627 /dev/mtd3 | sha256sum` über 30 s: immer 79281d6b… (= Soll),
+  mtd0 = `backup/part_bootstrap.bin`. Linux erkennt „AT45DB321x … (OTP)“, die JEDEC-ID funktioniert also grundsätzlich.
+- PIO_ABSR liegt auf Offset **0x78** (0x70/0x74 = ASR/BSR, nur schreibbar); in U-Boot PIOC_ABSR = 0x800 (PC11 = Peripherie B).
+- TODO: J1-Jumper ersetzen oder Stifte fest brücken; Leseschleife laufen lassen und dabei an J1/U6 klopfen.
+- **J1 als Ursache bestätigt (Leseschleife mit Summer, 17:20–17:30):** `/tmp/rl.sh` liest 128 KB aus mtd3, vergleicht sha256, piept bei Fehler.
+  Beim Bewegen des J1-Jumpers 649 Fehler in ~6,5 min, teils minutenlang nur `FF` (Hash b5a41c375876), teils verfälschte Daten.
+  Nach Zurechtbiegen des Jumpers (17:28:54) fehlerfrei. Der Jumper ist damit nur provisorisch – besser Stifte verlöten/Drahtbrücke.
+
+## NAND in Linux (2026-12-23, Kernel #6 per TFTP im RAM)
+- NAND vorher in U-Boot komplett gelesen (8 × 16 MB, `nand read` + `crc32`): **alles `FF`, `nand bad` leer** – Chip ist fabrikneu/leer.
+- DTS: `&nand_controller` aktiv, `nand-on-flash-bbt` entfernt (Kernel schreibt beim Start nichts), EK-Partitionen ersetzt durch eine
+  Partition `nand` (mtd4, 128 MiB). Kernel: `MTD_RAW_NAND`, `MTD_NAND_ATMEL`, `MTD_NAND_ECC_SW_HAMMING` (linux-slim.fragment); UBI/UBIFS noch aus.
+- Bootmeldung: `nand: Samsung NAND 128MiB 3,3V 8-bit`, ID 0xEC/0xF1, SLC, Erase 128 KiB, Page 2048, OOB 64; keine Bad Blocks gemeldet.
+  Log: `logs/linux_boot_nand.txt`. Build-Log: `logs/buildroot_build_nand.log`.
+- `tftp/uImage-ucd` = neuer NAND-Kernel (2954701 Bytes, **nur per TFTP getestet, nicht im DataFlash**);
+  `tftp/uImage-ucd-flash-20261206` = Stand im DataFlash (sha256 79281d6b…).
+- **DataFlash mtd3: 1 Byte verfälscht** (nach dem J1-Wackeln festgestellt, vorher 17:13 noch korrekt): Offset 0x3bf2c in mtd3
+  (Page 977 des Chips) liest stabil 0x48 statt 0xC9 (nur Bits 1→0). Folge: uImage-CRC falsch → **Start aus dem DataFlash scheitert
+  mit „Bad Data CRC“**, bis mtd3 neu geschrieben ist. mtd0 (Bootstrap) unverändert.
+- **DataFlash mtd3 ← `tftp/uImage-ucd` (Kernel #6 mit NAND), 2026-12-23 ~17:45:** `flashcp` ok, 3× zurückgelesen,
+  sha256 42565f63ac8587b113fbc362a209d2b593e78435d5263eb3c9299b93fb040096 = Image. Das verfälschte Byte ist damit überschrieben.
+- Eigenständiger Neustart aus dem DataFlash geprüft (`logs/linux_boot_nand_flash.txt`): U-Boot `Verifying Checksum ... OK`,
+  Kernel #6, `mtd4 "nand"` vorhanden. TFTP-Server (atftpd) lief dafür auf dem Laptop.
+- Offen: J1 dauerhaft verlöten; `docs/BOARD.md` auf NAND/J3 aktualisieren; Nutzung des NAND festlegen (UBI/UBIFS im Kernel aktivieren, Partitionen).
+
+## Root-Dateisystem im NAND (UBI/UBIFS), 2026-12-23 – bisher nur per TFTP getestet
+- Ziel: unabhängig von der SD-Karte. NAND-Aufteilung im DTS: `nand-kernel` 8 MiB (mtd4, reserviert/leer), `rootfs` 120 MiB (mtd5, UBI).
+- Kernel #7: zusätzlich `MTD_UBI`, `UBIFS_FS`; `tftp/uImage-ucd` = 3076509 Bytes (passt in mtd3, max. 4055040). **Noch nicht im DataFlash** (dort Kernel #6).
+- Angelegt aus laufendem System (Root auf SD): `ubiformat -y /dev/mtd5; ubiattach -p /dev/mtd5; ubimkvol /dev/ubi0 -N rootfs -m;
+  mount -t ubifs ubi0:rootfs /tmp/ubi; mount --bind / /tmp/src; cp -a /tmp/src/. /tmp/ubi/` → 6 MB belegt, 95 MB frei, 0 Bad Blocks, LEB 129024.
+- Start mit Root im NAND (bootargs nur im RAM): `console=ttyS0,115200 root=ubi0:rootfs rootfstype=ubifs ubi.mtd=rootfs rootwait rw`
+  → `VFS: Mounted root (ubifs filesystem)`, Login-Prompt. Aufruf: `tools/netboot.py <log> 60 uImage-ucd --wait "--root=ubi0:rootfs rootfstype=ubifs ubi.mtd=rootfs"`.
+  Logs: `logs/linux_boot_ubi_sd.txt`, `logs/linux_boot_ubi_nand.txt`.
+- U-Boot-Env im DataFlash unverändert (Root = SD). Für dauerhaften NAND-Start fehlen: Kernel #7 nach mtd3, bootargs im Env ändern.
+
+## ✅ Eigenständiger Start mit Root im NAND (2026-12-23 ~18:00)
+- mtd3 ← `tftp/uImage-ucd` (Kernel #7, UBI/UBIFS), sha256 9d6dd0549471d5036b13b0195d64268a38358085492d5a2f536b5d122141b3f3, 3× zurückgelesen.
+- mtd1 ← `flash/env_nandroot.bin` (sha256 7724ca3d…, 3× zurückgelesen): `bootargs=console=ttyS0,115200 ubi.mtd=rootfs root=ubi0:rootfs rootfstype=ubifs rw`,
+  alter Wert als `bootargs_sd`; sonst unverändert. mtd0/mtd2 vor und nach dem Schreiben = Sicherung.
+- Neustart ohne Eingriff (`logs/linux_boot_nandroot_standalone.txt`): `Verifying Checksum ... OK`, `VFS: Mounted root (ubifs filesystem)`, SSH ok.
+- Rückfall auf SD: am U-Boot-Prompt `setenv bootargs ${bootargs_sd}; boot`. SD-Inhalt = Stand 2026-12-23 17:51.
+- Rootfs-Update künftig: im laufenden System Dateien ersetzen (tar über `tools/bssh`), nicht mehr `dd` auf die SD. Ein UBIFS-Image aus Buildroot gibt es noch nicht.
+- **J3 = U4 Pin 9 (CE#)**, vom Benutzer per Durchgang gemessen: J3 schaltet das Chip-Select des NAND (wie J1 beim DataFlash).
+- Offen: **J1 verlöten**; ggf. Kernel zusätzlich in `nand-kernel` ablegen.
