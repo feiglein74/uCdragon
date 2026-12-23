@@ -461,3 +461,22 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
   Bei Startproblemen (nur `RomBOOT`, `Bad Data CRC`, UBIFS-Fehler) zuerst die Jumper prüfen. Kontakttest: Leseschleife mit Summer
   (sha256 über `head -c 131072 /dev/mtd3`, bei Abweichung `beep`), dabei am Jumper wackeln.
 - Offen: ggf. Kernel zusätzlich in `nand-kernel` ablegen.
+
+## Rootfs reproduzierbar + Kernel im NAND (2026-12-23 abends)
+- `board/ucdragon_defconfig`: Pfade relativ (`$(TOPDIR)/../board/…`), `BR2_ROOTFS_POST_BUILD_SCRIPT` = `board/post-build.sh`
+  (baut `tools/src/beep.c` nach `/usr/bin/beep`), UBIFS (LEB 0x1f800, min. I/O 0x800, max. 2048 LEBs) + UBI (PEB 0x20000, Sub-Page 512).
+  `make` erzeugt `rootfs.ubi` (8,9 MB). Erster Bau dauerte ~17 min (Host-Werkzeuge für mkfs.ubifs), Log `logs/buildroot_build_ubifs.log`.
+- Vergleich laufendes System ↔ `output/target` (md5 aller Dateien): identisch bis auf Laufzeitdateien (`/etc/dropbear/…host_key`,
+  `.ash_history`, `seed.credit`, `crond.reboot`) und `/etc/shadow` (anderes Salt). Es gab also keine Handänderungen außer `beep`.
+- `tools/write_nand_rootfs.sh`: `rootfs.ubi` per `ubiformat -f` nach mtd `rootfs`, übernimmt den SSH-Host-Schlüssel. Nur möglich, wenn das
+  Board NICHT aus dem NAND läuft → `tools/boot_sd.py` (bootargs für SD nur im RAM). Durchgeführt; danach Start aus dem NAND ok, `beep` vorhanden.
+  Stolperstein: im Image ist `/etc/dropbear` ein Symlink nach `/var/run/dropbear` → vor dem Kopieren entfernen (im Skript behoben).
+- `tools/write_nand_kernel.sh [--dataflash]`: uImage nach mtd `nand-kernel` (`flash_erase` + `nandwrite -p`), Rücklesen per `nanddump`.
+  U-Boot 1.3.4 liest den von Linux geschriebenen Kernel fehlerfrei (`nand read 0x22000000 0 0x400000`, crc32 e93e1aa3 = Image) –
+  Software-ECC beider Seiten ist also kompatibel.
+- Rückfall getestet: `run`-Variable mit `bootm` auf ungültiges Image → „Wrong Image Format“, **Folgebefehle laufen weiter**.
+- mtd1 ← `flash/env_nandkernel.bin` (sha256 3c6a1240…, 3× zurückgelesen):
+  `bootcmd=nand read 0x22000000 0 0x400000; bootm 0x22000000; cp.b 0xD0042000 0x22000000 0x3DE000; bootm 0x22000000`, alter Wert als `bootcmd_df`.
+- Neustart ohne Eingriff (`logs/linux_boot_nandkernel_standalone.txt`): `NAND read … OK`, `Verifying Checksum ... OK`, Root = UBIFS.
+  Der Kernel im DataFlash (mtd3, #7, sha256 9d6dd054…) bleibt als Rückfall; bei Kernel-Updates beide schreiben (`--dataflash`).
+- Grenze: `bootcmd` liest fest 4 MiB; größere Kernel brauchen ein angepasstes Environment und passen nicht mehr in den DataFlash.

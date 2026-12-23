@@ -8,7 +8,7 @@ Entwicklungsboard **uCdragon YL-9G20-DEV-V1.1** mit Core-Modul **YL-9G20-CORE-V1
 ## Stand
 
 - Original-Bootkette (AT91Bootstrap + U-Boot 1.3.4) bleibt erhalten
-- **Linux 6.19** (Buildroot 2026.02.3), Kernel aus dem DataFlash, Root-Dateisystem auf SD-Karte
+- **Linux 6.19** (Buildroot 2026.02.3), Kernel und Root-Dateisystem (UBIFS) im nachbestückten NAND, Rückfall-Kernel im DataFlash, SD-Karte als Rettungssystem
 - Ethernet/DHCP, SSH (Dropbear), NTP, USB-Host, SD, DataFlash als MTD
 - 7 serielle Schnittstellen, Taster, LEDs, Poti/ADC, Piezo-Summer, Audio-Codec (Ausgang noch stumm)
 
@@ -22,7 +22,7 @@ Ausführliches Protokoll aller Schritte, Befunde und Befehle: [NOTIZEN.md](NOTIZ
 |---|---|
 | `board/` | Buildroot-Defconfig, Kernel-/BusyBox-Fragmente, Kernel-Patches `patches/linux/`, Device Tree `dts/ucdragon-yl9g20.dts`, Rootfs-Overlay |
 | `tools/` | Hilfsskripte: SAM-BA-/SPI-/I²C-Sonden, U-Boot-Steuerung, DataFlash-Dump, YMODEM, Netboot, Shell, GPIO-/UART-Tests, Bus Pirate; `tools/src/beep.c` |
-| `flash/` | U-Boot-Environment-Images (`env_mac.bin`, `env_sdboot.bin`) |
+| `flash/` | U-Boot-Environment-Images (aktuell `env_nandkernel.bin`; älter: `env_nandroot.bin`, `env_sdboot.bin`, `env_mac.bin`) |
 | `logs/` | Boot- und U-Boot-Mitschnitte |
 | `backup/` | Beschreibung + Prüfsummen der Original-Firmware (Binärdateien nur lokal) |
 | `docs/BOARD.md` | Board-Dokumentation: Bauteile, Jumper, Anschlüsse, Pinbelegungen |
@@ -39,8 +39,9 @@ make
 cd .. && tools/build_dtb.sh        # zImage + ucdragon-yl9g20.dtb → tftp/uImage-ucd
 ```
 
-Hinweis: Die Defconfig enthält derzeit absolute Pfade (`/home/feig/uCdragon/board/...`) – bei anderem
-Speicherort anpassen.
+Die Defconfig verweist relativ auf `../board/` – Buildroot muss also als `buildroot/` im Projektverzeichnis liegen.
+Ergebnis: `buildroot/output/images/rootfs.ubi` (NAND) und `rootfs.ext4` (SD/USB). Aufspielen:
+`tools/write_nand_kernel.sh [--dataflash]`, sowie `tools/boot_sd.py` + `tools/write_nand_rootfs.sh`.
 
 ## Board-Konsole
 

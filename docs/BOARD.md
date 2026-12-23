@@ -13,8 +13,8 @@ Stand: 2026-12-23 · Linux 6.19.14 (Buildroot 2026.02.3) · eigener Device Tree 
 | Bereich | Stand | Linux |
 |---|---|---|
 | CPU AT91SAM9G20, 396 MHz, 64 MB SDRAM | läuft | – |
-| DataFlash AT45DB321D (4 MB) | Bootloader + Kernel | `/dev/mtd0..3` |
-| NAND K9F1G08U0B (128 MB SLC, U4) | **Root-Dateisystem** (UBI/UBIFS) | `ubi0:rootfs` auf mtd5, mtd4 reserviert |
+| DataFlash AT45DB321D (4 MB) | Bootloader + Rückfall-Kernel | `/dev/mtd0..3` |
+| NAND K9F1G08U0B (128 MB SLC, U4) | **Kernel + Root-Dateisystem** (UBI/UBIFS) | mtd4 `nand-kernel`, `ubi0:rootfs` auf mtd5 |
 | SD-Karte (Buchse „SD Card B“) | Rückfall-Root (Stand 2026-12-23), sonst frei | `/dev/mmcblk0p1` |
 | Ethernet (DM9161A, RMII) | DHCP, SSH, NTP | `eth0` |
 | 7 serielle Schnittstellen | alle getestet | `ttyS0..6` |
@@ -286,7 +286,7 @@ LOUT 12, ROUT 13, AVDD 14, VMID 16, MODE 21 (0 V = I²C), CSB 22 (High → 0x1b)
 
 ## Speicher und Boot
 
-**Startkette:** Boot-ROM → AT91Bootstrap → U-Boot 1.3.4 (2008) → Linux 6.19 (alles aus dem DataFlash) → Root-FS im NAND (UBIFS). Die SD-Karte wird nicht mehr gebraucht.
+**Startkette:** Boot-ROM → AT91Bootstrap → U-Boot 1.3.4 (2008) (beide aus dem DataFlash) → Linux 6.19 aus dem NAND, bei Fehler aus dem DataFlash → Root-FS im NAND (UBIFS). Die SD-Karte wird nicht mehr gebraucht.
 
 **DataFlash AT45DB321D** an SPI0 **NPCS1 (PC11)**, 528-Byte-Pages, in U-Boot ab 0xD0000000:
 
@@ -299,7 +299,8 @@ LOUT 12, ROUT 13, AVDD 14, VMID 16, MODE 21 (0 V = I²C), CSB 22 (High → 0x1b)
 
 **U-Boot-Environment** (aktuell):
 ```
-bootcmd=cp.b 0xD0042000 0x22000000 0x3DE000; bootm 0x22000000
+bootcmd=nand read 0x22000000 0 0x400000; bootm 0x22000000; cp.b 0xD0042000 0x22000000 0x3DE000; bootm 0x22000000
+bootcmd_df=cp.b 0xD0042000 0x22000000 0x3DE000; bootm 0x22000000
 bootargs=console=ttyS0,115200 ubi.mtd=rootfs root=ubi0:rootfs rootfstype=ubifs rw
 bootargs_sd=console=ttyS0,115200 root=/dev/mmcblk0p1 rootwait rw
 netboot=setenv autoload no; dhcp; setenv serverip 10.10.1.178; tftpboot 22000000 uImage-ucd; bootm 22000000
@@ -312,11 +313,12 @@ U-Boot 1.3.4 lässt `ethaddr` nicht ändern → Environment direkt in den DataFl
 
 | Bereich | Offset | Größe | Linux |
 |---|---|---|---|
-| nand-kernel | 0x0000000 | 8 MiB | mtd4 – reserviert, leer |
+| nand-kernel | 0x0000000 | 8 MiB | mtd4 – Kernel (uImage roh ab Offset 0; U-Boot liest 4 MiB) |
 | rootfs | 0x0800000 | 120 MiB | mtd5 – UBI, Volume `rootfs` (UBIFS, 106 MB nutzbar) |
 
-Rückfall auf SD am U-Boot-Prompt: `setenv bootargs ${bootargs_sd}; boot` (oder `tools/netboot.py … --root=/dev/mmcblk0p1`).
-Environment-Abbild: `flash/env_nandroot.bin` (vorher `flash/env_sdboot.bin`).
+Scheitert `bootm` mit dem NAND-Kernel (Prüfsumme), läuft `bootcmd` weiter und startet den Kernel aus dem DataFlash (getestet 2026-12-23).
+Start von der SD-Karte (Rettungssystem): `tools/boot_sd.py` bzw. am U-Boot-Prompt `setenv bootargs ${bootargs_sd}; boot`.
+Environment-Abbild: `flash/env_nandkernel.bin` (Vorgänger: `env_nandroot.bin`, `env_sdboot.bin`).
 
 **SD-Karte:** Buchse **„SD Card B“ = MCI-Slot A** (PA6–PA11), ohne Karten-Erkennungs-Pin (Polling).
 „SD Card A“ liegt vermutlich auf MCI-Slot B (PA0–PA5 = SPI0) und wird nicht genutzt.
@@ -335,7 +337,8 @@ Environment-Abbild: `flash/env_nandroot.bin` (vorher `flash/env_sdboot.bin`).
 | serielle Konsole | 115200 8N1 an DEBUG, Nullmodem; `tools/shell.py "<befehl>"` |
 | Kernel + DTB bauen | `cd buildroot && make` → `tools/build_dtb.sh` → `tftp/uImage-ucd` |
 | Kernel testweise per TFTP (nur RAM) | `tools/netboot.py <log> 90 uImage-ucd --wait --root=/dev/mmcblk0p1`, dann Board neu starten |
-| Kernel in DataFlash schreiben | `cat tftp/uImage-ucd \| tools/bssh "cat > /tmp/uImage && flashcp -v /tmp/uImage /dev/mtd3"` |
+| Kernel schreiben | `tools/write_nand_kernel.sh` (NAND), mit `--dataflash` zusätzlich der Rückfall-Kernel im DataFlash |
+| Root-Dateisystem neu schreiben | `cd buildroot && make`, dann `tools/boot_sd.py` (Start von SD) und `tools/write_nand_rootfs.sh` |
 | Pins beobachten | `tools/gpio_watch.sh` (auf dem Board) |
 | UART-Schleifentest | `tools/uart_loop.sh` (über ttyS), `tools/uart_pin_loop.sh` (per GPIO) |
 | Bus Pirate 6 ↔ Board | `tools/bp_uart_test.py ttySx` (Bibliothek `tools/bplib.py`) |
