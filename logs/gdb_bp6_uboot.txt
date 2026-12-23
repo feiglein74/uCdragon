@@ -1,0 +1,27 @@
+The target architecture is set to "arm".
+determining executable automatically.  Try using the "file" command.
+0x23f09944 in ?? ()
+--- Register
+pc             0x23f09944          0x23f09944
+sp             0x23ed2ebc          0x23ed2ebc
+lr             0x23f102f0          0x23f102f0
+cpsr           0x400000d3          1073742035
+--- Disassembly ab PC
+=> 0x23f09944:	ldr	r3, [r2, #-3563]	@ 0xfffff215
+   0x23f09948:	tst	r3, #1
+   0x23f0994c:	beq	0x23f09944
+   0x23f09950:	ldr	r0, [r2, #-3559]	@ 0xfffff219
+--- U-Boot-Code 0x23f00000 (Soll laut Sicherung siehe unten)
+0x23f00000:	0xea000012	0xe59ff014	0xe59ff014	0xe59ff014
+--- Speicher schreiben/lesen
+0x22000100:	0x12345678
+--- 3 Einzelschritte
+0x23f09948 in ?? ()
+0x23f0994c in ?? ()
+0x23f09944 in ?? ()
+pc             0x23f09944          0x23f09944
+--- Hardware-Breakpoint auf die Startadresse, continue
+Hardware assisted breakpoint 1 at 0x23f09944
+Breakpoint 1, 0x23f09944 in ?? ()
+pc             0x23f09944          0x23f09944
+--- fertig, CPU laeuft weiter

@@ -556,3 +556,15 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
   - `halt` im laufenden U-Boot (PC 0x23f058d8) und `step` ebenfalls ok.
   - Jeder Reset durch OpenOCD erscheint auf der Konsole mit zusätzlichen `RomBOOT`-Zeilen (OpenOCD setzt vor dem eigentlichen Reset die Kette zurück).
 - Nicht getestet: GDB, schneller Takt (`ucd_fast`) nach PLL-Start, Anhängen an Linux mit `nohlt`, Flashen über JTAG.
+
+## OpenOCD über BP6: schneller Takt und GDB getestet (2026-12-23 spät)
+- **Schneller Takt** (CPU am U-Boot-Prompt angehalten, PLL läuft, Watchdog aus): 64 KiB U-Boot-Code ab 0x23f00000 je 2× gelesen und mit
+  `backup/part_uboot.bin` verglichen – **0 Abweichungen** bei 1 MHz (6,8 s, 9,5 KiB/s), 4 MHz (4,0 s, 16 KiB/s), 8 MHz (3,6–3,9 s, 17 KiB/s).
+  Schreiben: 16 KiB Zufallsdaten nach 0x22000000 bei 4 MHz (15,6 KiB/s), zurückgelesen identisch, `crc32` in U-Boot nach `resume` gleich.
+  → 4 MHz als Arbeitstakt (`ucd_fast`); 8 MHz bringt kaum mehr. Zum Flashen/Laden großer Abbilder ist das zu langsam (3 MB ≈ 3 min).
+- **GDB** (`gdb-multiarch` aus dem Firmware-Container `wyatt3arp/buspirate_v5plus`, `--network host`): Register, Disassembly
+  (PC 0x23f09944 = Warteschleife auf DBGU-Empfang), Speicher lesen/schreiben, 3× `stepi`, `hbreak` + `continue` trifft, danach läuft
+  U-Boot weiter. Log `logs/gdb_bp6_uboot.txt`. Auf dem Laptop selbst ist kein ARM-GDB installiert.
+- **Wichtig:** `halt` am U-Boot-Prompt lief ins Leere („Halt timed out“), solange in der OpenOCD-Sitzung noch kein `reset halt`
+  gelungen war (auch mit `arm7_9 dbgrq enable`, auch bei 5 kHz). Nach einmal `reset halt` + `resume` klappt `halt` dort sofort.
+  Ursache nicht geklärt. `ucd_connect` macht diesen Schritt jetzt selbst mit.
