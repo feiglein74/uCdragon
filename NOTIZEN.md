@@ -457,4 +457,7 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
 - Rückfall auf SD: am U-Boot-Prompt `setenv bootargs ${bootargs_sd}; boot`. SD-Inhalt = Stand 2026-12-23 17:51.
 - Rootfs-Update künftig: im laufenden System Dateien ersetzen (tar über `tools/bssh`), nicht mehr `dd` auf die SD. Ein UBIFS-Image aus Buildroot gibt es noch nicht.
 - **J3 = U4 Pin 9 (CE#)**, vom Benutzer per Durchgang gemessen: J3 schaltet das Chip-Select des NAND (wie J1 beim DataFlash).
-- Offen: **J1 verlöten**; ggf. Kernel zusätzlich in `nand-kernel` ablegen.
+- **Entscheidung (Benutzer, 2026-12-23): J1 und J3 bleiben Jumper**, werden nicht verlötet (Notausgang SAM-BA / Boot-Wahl bleibt erhalten).
+  Bei Startproblemen (nur `RomBOOT`, `Bad Data CRC`, UBIFS-Fehler) zuerst die Jumper prüfen. Kontakttest: Leseschleife mit Summer
+  (sha256 über `head -c 131072 /dev/mtd3`, bei Abweichung `beep`), dabei am Jumper wackeln.
+- Offen: ggf. Kernel zusätzlich in `nand-kernel` ablegen.

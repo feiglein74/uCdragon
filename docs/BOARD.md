@@ -57,7 +57,7 @@ Fotos: [`docs/fotos/`](fotos/) (Ober-/Unterseite, Detailaufnahmen).
 
 | Jumper | Funktion |
 |---|---|
-| **J1** (Core) | DataFlash-Chip-Select. **Gesteckt** = Start aus DataFlash. **Kontakt war 2026-12-23 unzuverlässig** (Board blieb in SAM-BA, Lesefehler, 1 Byte im Kernel verfälscht) → Stifte verlöten. **Offen** = DataFlash abgehängt → Boot-ROM startet SAM-BA über USB (Notfall-Recovery) |
+| **J1** (Core) | DataFlash-Chip-Select. **Gesteckt** = Start aus DataFlash. **Kontakt war 2026-12-23 unzuverlässig** (Board blieb in SAM-BA, Lesefehler, 1 Byte im Kernel verfälscht) → bei Startproblemen zuerst J1 prüfen (bleibt bewusst ein Jumper, Entscheidung 2026-12-23). **Offen** = DataFlash abgehängt → Boot-ROM startet SAM-BA über USB (Notfall-Recovery) |
 | **J3** (Core, neben U4) | NAND freischalten: **gesteckt** = NAND erreichbar (U-Boot `NAND: 128 MiB`), offen = Chip antwortet nicht. J3 führt zu **U4 Pin 9 (CE#)** – Chip-Select des NAND, Gegenstück zu J1 (vom Benutzer gemessen 2026-12-23) |
 | **BEEP_EN** | verbindet den Piezo-Treiber mit PA26 |
 
