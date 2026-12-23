@@ -509,3 +509,12 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
 - Werkzeuge schalten den Watchdog bei U-Boot-Sitzungen ab (`uboot.wdt_off`): `uboot.py stop`, `netboot.py`, `boot_sd.py`, `boot_nohlt.py`.
   Von Hand: innerhalb von 16 s `run wdtoff`.
 - Bus Pirate: Vout sieht 3,2 V vom Board, aber IO0/IO1/IO4/IO6 (TDI/TMS/nTRST/nSRST) sind offen (per Pull-up-Test) → JTAG derzeit nicht verkabelt.
+
+## Watchdog: Rückfallpfad und hängender Kernel getestet (2026-12-23 abends)
+- **Rückfall auf DataFlash-Kernel unter Watchdog:** NAND-Kernel mit 1 verfälschtem Byte (Offset 0x100000) geschrieben, Neustart:
+  Countdown 3,5 s · NAND read 5,7 s · `Bad Data CRC` 7,9 s · DataFlash-Kernel geprüft 11,3 s (Kopieren + CRC ≈ 3,4 s) · Starting kernel 11,7 s ·
+  Linux übernimmt Watchdog 17,2 s · Login 22,8 s – **kein Zwischen-Reset**. Log `logs/boot_wdt_fallback_dataflash.txt`.
+  Danach `tools/write_nand_kernel.sh` → NAND-Kernel wieder korrekt (sha256 9d6dd054… in mtd4 und mtd3).
+- **Hängender Kernel:** `devmem 0xFFFFF124 32 0xFFFFFFFF` (AIC_IDCR, alle Interrupts gesperrt) → Konsole tot, **Reset nach 15,9 s**,
+  `RSTC_SR` = 0x00010200 (Watchdog), System kommt von selbst hoch. UBIFS meldet beim Start `recovery needed` / `recovery completed` – sauber.
+  (`/proc/sysrq-trigger` gibt es im schlanken Kernel nicht.)
