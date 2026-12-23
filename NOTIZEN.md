@@ -583,3 +583,15 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
 - **DCC-Downloads** (256 KiB Zufallsdaten nach 0x22000000, 4 MHz, Anfang und Ende zurückgelesen, `crc32` in U-Boot gleich):
   Standard 16,7 s (15,4 KiB/s) · `fast_memory_access` 16,2 s (15,8) · beides 5,7 s (45,1) · nur `dcc_downloads` 6,0 s (42,8 KiB/s).
   `verify_image` 0,2 s. → `arm7_9 dcc_downloads enable` steht jetzt in der Konfiguration. Lesen bleibt bei ~16 KiB/s.
+
+## OpenOCD über BP6: Anhängen an laufendes Linux, Falle beim Beenden (2026-12-23 nachts)
+- **Falle:** Nach einer Sitzung mit `reset halt` bleibt der Haltepunkt am Reset-Vektor im Debug-Block scharf (nSRST/Software-Reset
+  löschen ihn nicht). Folge: `reboot` unter Linux → „Restarting system“, dann nichts mehr. Per JTAG nachgesehen: CPU angehalten bei
+  PC 0 („breakpoint“), `RSTC_SR` 0x00010300 (Software-Reset). Der Watchdog pausiert im Debug-Zustand → Board steht bis zum nächsten
+  JTAG-Zugriff oder Aus/Ein. **Der Watchdog schützt in diesem Fall also nicht.**
+- **Abhilfe:** `ucd_release` als `pre_shutdown_commands` in der Konfiguration: angehaltene CPU fortsetzen, dann nTRST pulsen.
+  nTRST allein gab die angehaltene CPU nicht frei. Geprüft: nach Sitzungsende funktioniert `reboot` aus Linux wieder (2×).
+  Gilt nur, wenn OpenOCD ordentlich mit `shutdown` endet – nach `kill -9`/Absturz einmal `openocd -f … -c init -c shutdown`.
+- **Anhängen ohne Reset** (`-c "set UCD_ATTACH 1"` vor `-f`, Linux mit `nohlt` über `tools/boot_nohlt.py`): `Embedded ICE version 6`,
+  10/10 × `halt` (PC 0xc05eef7c–0xc05eefa8, Leerlaufschleife), 16 KiB Kernelcode ab 0xc0008000 bei 4 MHz gelesen = md5 des auf dem
+  Board über `/dev/mem` gelesenen Bereichs, `mdw phys 0x20008000` = e321f0d3 (= `devmem`), `resume`, danach SSH jedes Mal erreichbar.
