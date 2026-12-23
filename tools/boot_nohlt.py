@@ -7,7 +7,9 @@ s = uboot.open_port()
 log = open('/tmp/boot_nohlt.log', 'ab')
 
 # 1. Linux-Shell: reboot
-s.write(b'\r'); time.sleep(0.5); s.read(65536)
+s.write(b'\r'); time.sleep(1.5); out = s.read(65536)
+if b'login:' in out:                      # noch nicht angemeldet
+    s.write(b'root\r'); time.sleep(1.5); s.write(b'root\r'); time.sleep(3); s.read(65536)
 s.write(b'reboot\r')
 print('reboot gesendet, warte auf U-Boot-Countdown ...', flush=True)
 

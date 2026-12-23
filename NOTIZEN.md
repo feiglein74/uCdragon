@@ -518,3 +518,12 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
 - **Hängender Kernel:** `devmem 0xFFFFF124 32 0xFFFFFFFF` (AIC_IDCR, alle Interrupts gesperrt) → Konsole tot, **Reset nach 15,9 s**,
   `RSTC_SR` = 0x00010200 (Watchdog), System kommt von selbst hoch. UBIFS meldet beim Start `recovery needed` / `recovery completed` – sauber.
   (`/proc/sysrq-trigger` gibt es im schlanken Kernel nicht.)
+
+## Skripte mit Watchdog-Abschaltung getestet (2026-12-23)
+- `tools/uboot.py stop`: hält an, schaltet den Watchdog ab; 25 s am Prompt ohne Reset, `WDT_MR` = 0x00008000.
+- `tools/netboot.py` (ohne `--wait`, Root im NAND): DHCP, TFTP (3076509 Bytes), Start bis Login; Linux: „watchdog is disabled“, `S15watchdog`: „nicht aktiv“.
+  Log `logs/netboot_wdt_test.txt`. Aufruf für NAND-Root: `tools/netboot.py <log> 45 uImage-ucd "--root=ubi0:rootfs rootfstype=ubifs ubi.mtd=rootfs"`.
+- `tools/boot_sd.py`: Start mit Root auf SD (ext4), bleibt ohne Watchdog oben. Log `logs/boot_sd_wdt_test.txt`.
+- `tools/boot_nohlt.py`: scheiterte zuerst, weil es eine angemeldete Shell voraussetzte (tippte `reboot` in den Login-Prompt) – meldet sich jetzt
+  selbst an; danach ok (`/proc/cmdline` mit `nohlt`).
+- Danach normaler Neustart: Watchdog wieder aktiv.
