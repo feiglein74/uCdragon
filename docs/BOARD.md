@@ -28,7 +28,7 @@ Stand: 2026-12-23 · Linux 6.19.14 (Buildroot 2026.02.3) · eigener Device Tree 
 | Echtzeituhr | läuft, **verliert Zeit bei Kaltstart** (Batteriepfad defekt) | `/dev/rtc0` + NTP |
 | USB-Host (2× Typ A) | beide Buchsen getestet (Host 0 = usb 1-1, Host 1 = usb 1-2), Full-Speed, Stick ≈ 1 MB/s | `/dev/sdX`, `/dev/ttyACMx`, HID |
 | USB-Device | nicht getestet (Gadget-Treiber im Kernel aus) | – |
-| Watchdog | Treiber-Probe scheitert (-22) | – |
+| Watchdog | **aktiv** (Hardware, 16 s): Bootstrap lässt ihn laufen, U-Boot triggert im `bootcmd`, Linux übernimmt | `/dev/watchdog`, Dienst `S15watchdog` |
 
 ---
 
@@ -299,8 +299,10 @@ LOUT 12, ROUT 13, AVDD 14, VMID 16, MODE 21 (0 V = I²C), CSB 22 (High → 0x1b)
 
 **U-Boot-Environment** (aktuell):
 ```
-bootcmd=nand read 0x22000000 0 0x400000; bootm 0x22000000; cp.b 0xD0042000 0x22000000 0x3DE000; bootm 0x22000000
-bootcmd_df=cp.b 0xD0042000 0x22000000 0x3DE000; bootm 0x22000000
+bootcmd=K; nand read 0x22000000 0 0x400000; K; bootm 0x22000000; K; cp.b 0xD0042000 0x22000000 0x3DE000; K; bootm 0x22000000
+     (K = mw.l 0xFFFFFD40 0xA5000001 – Watchdog nachtriggern)
+bootcmd_df=K; cp.b 0xD0042000 0x22000000 0x3DE000; K; bootm 0x22000000
+wdtoff=mw.l 0xFFFFFD44 0x00008000
 bootargs=console=ttyS0,115200 ubi.mtd=rootfs root=ubi0:rootfs rootfstype=ubifs rw
 bootargs_sd=console=ttyS0,115200 root=/dev/mmcblk0p1 rootwait rw
 netboot=setenv autoload no; dhcp; setenv serverip 10.10.1.178; tftpboot 22000000 uImage-ucd; bootm 22000000
@@ -318,14 +320,26 @@ U-Boot 1.3.4 lässt `ethaddr` nicht ändern → Environment direkt in den DataFl
 
 Scheitert `bootm` mit dem NAND-Kernel (Prüfsumme), läuft `bootcmd` weiter und startet den Kernel aus dem DataFlash (getestet 2026-12-23).
 Start von der SD-Karte (Rettungssystem): `tools/boot_sd.py` bzw. am U-Boot-Prompt `setenv bootargs ${bootargs_sd}; boot`.
-Environment-Abbild: `flash/env_nandkernel.bin` (Vorgänger: `env_nandroot.bin`, `env_sdboot.bin`).
+Environment-Abbild: `flash/env_wdt.bin` (Vorgänger: `env_nandkernel.bin`, `env_nandroot.bin`, `env_sdboot.bin`).
+
+**Watchdog** (seit 2026-12-23): Der Original-Bootstrap schaltete ihn ab (`WDT_MR` ist je Reset nur einmal beschreibbar, Linux kam zu spät).
+Im DataFlash liegt jetzt `flash/bootstrap_wdt.bin` (4 Bytes bei 0x1e0 durch NOP ersetzt; Original: `backup/part_bootstrap.bin`).
+- Ab Reset laufen 16 s. `bootcmd` triggert vor jedem längeren Schritt nach, Linux übernimmt etwa 5,5 s nach `bootm`
+  (`at91sam9_wdt: enabled`), ab `S15watchdog` bedient ihn `watchdog -t 5 -T 15`.
+- **Am U-Boot-Prompt setzt das Board nach spätestens 16 s zurück.** Für Handarbeit sofort `run wdtoff` eingeben
+  (schaltet den Watchdog bis zum nächsten Reset ab; Linux meldet dann „watchdog is disabled“).
+  `tools/uboot.py stop`, `netboot.py`, `boot_sd.py`, `boot_nohlt.py` machen das selbst. `tools/dump_dataflash.py` vorher `uboot.py stop`.
+- Getestet: Dienst eingefroren → Reset nach 25 s; U-Boot angehalten → Reset nach 13 s; `RSTC_SR` (0xFFFFFD04) zeigt danach RSTTYP 2 = Watchdog.
 
 **SD-Karte:** Buchse **„SD Card B“ = MCI-Slot A** (PA6–PA11), ohne Karten-Erkennungs-Pin (Polling).
 „SD Card A“ liegt vermutlich auf MCI-Slot B (PA0–PA5 = SPI0) und wird nicht genutzt.
 
 **Sicherung der Originalfirmware:** `backup/` (nur lokal, im Repo nur die Prüfsummen).
 
-**Notfall:** J1 abziehen → SAM-BA über USB (`/dev/ttyACM0`), danach J1 stecken.
+**Notfall:** J1 abziehen, einschalten → SAM-BA (antwortet auf DEBUG `/dev/ttyUSB0` und über USB), danach J1 stecken.
+Dann `tools/samba_dataflash.py` (id / read / verify / write / erase) – schreibt den DataFlash direkt über das Boot-ROM, getestet 2026-12-23.
+Original-Bootstrap zurück: `tools/samba_dataflash.py write 0 backup/part_bootstrap.bin` (≈ 2,5 min mit Rücklesen).
+Tempo: `echo 1 | sudo tee /sys/bus/usb-serial/devices/ttyUSB0/latency_timer` (sonst ~10× langsamer).
 
 ---
 
@@ -356,6 +370,6 @@ TFTP-Server: `sudo atftpd --daemon --no-fork --bind-address 10.10.1.178 --user f
 5. ~~JTAG~~ ✓ Pins funktionieren (IDCODE gelesen). Später evtl.: Debugging mit OpenOCD – geeignet wäre FT2232H, J-Link oder
    Bus Pirate v3 (OpenOCD-Treiber `buspirate`); XGecu T48 nicht (kein OpenOCD-Support). Klein offen: Core-JTAG Pin 4, nSRST-Weg.
 6. **USB**: Host-Buchsen ✓; USB-Device (Gadget) testen; Kernel-Treiber für USB-Seriell/-Netzwerk bei Bedarf ergänzen.
-7. **Watchdog** (Probe -22).
+7. ~~Watchdog~~ ✓ (2026-12-23, siehe „Watchdog“ unter Speicher und Boot).
 8. ~~Kernel im DataFlash~~ ✓ (Sound + 7 UARTs, ohne LEDs, 2026-12-06); offen: RTS1/CTS1 im Device Tree eintragen.
 9. `beep` ins Rootfs-Overlay aufnehmen; absolute Pfade in `board/ucdragon_defconfig` relativ machen.

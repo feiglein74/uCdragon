@@ -1,0 +1,18 @@
+#!/bin/sh
+# Hardware-Watchdog (AT91SAM9G20, max. 16 s) aus dem Userspace bedienen.
+# Bis hierhin triggert der Kernel-Treiber selbst; danach führt ein hängendes System nach 15 s zum Reset.
+# Fehlt /dev/watchdog (Watchdog in U-Boot abgeschaltet, z. B. durch tools/boot_sd.py), passiert nichts.
+
+case "$1" in
+start)
+	[ -c /dev/watchdog ] || { echo "Watchdog: nicht aktiv"; exit 0; }
+	printf "Starting watchdog: "
+	watchdog -t 5 -T 15 /dev/watchdog && echo "OK" || echo "FAIL"
+	;;
+stop)
+	killall -q watchdog
+	;;
+restart)
+	"$0" stop; "$0" start
+	;;
+esac

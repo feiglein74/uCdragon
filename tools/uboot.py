@@ -30,6 +30,16 @@ def read_until(s, marker, timeout, sink=None, at_end=None):
     raise TimeoutError(f"{marker!r} nicht gesehen. Letzte Ausgabe: {buf[-300:]!r}")
 
 
+WDT_OFF = 'mw.l 0xFFFFFD44 0x00008000'     # WDT_MR = WDDIS; nur einmal je Reset schreibbar
+WDT_KICK = 'mw.l 0xFFFFFD40 0xA5000001'
+
+
+def wdt_off(s, prompt):
+    """Hardware-Watchdog für diesen Start abschalten (sonst Reset nach 16 s am Prompt).
+    Der Bootstrap lässt ihn seit 2026-12-23 laufen; Linux meldet danach „watchdog is disabled“."""
+    run(s, WDT_OFF, prompt)
+
+
 def find_prompt(s):
     """Prompt-Text ermitteln (z. B. 'U-Boot> ' oder 'uCdragon> ')."""
     s.reset_input_buffer(); s.write(b'\r')
@@ -54,7 +64,8 @@ if __name__ == '__main__':
         read_until(s, b'Hit any key', 300, log)
         s.write(b' ')
         time.sleep(1)
-        print("Autoboot angehalten. Prompt:", find_prompt(s))
+        p = find_prompt(s); wdt_off(s, p)
+        print("Autoboot angehalten, Watchdog für diesen Start aus. Prompt:", p)
     elif sys.argv[1] == 'run':
         prompt = find_prompt(s)
         for c in sys.argv[2:]:

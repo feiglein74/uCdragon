@@ -480,3 +480,32 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
 - Neustart ohne Eingriff (`logs/linux_boot_nandkernel_standalone.txt`): `NAND read … OK`, `Verifying Checksum ... OK`, Root = UBIFS.
   Der Kernel im DataFlash (mtd3, #7, sha256 9d6dd054…) bleibt als Rückfall; bei Kernel-Updates beide schreiben (`--dataflash`).
 - Grenze: `bootcmd` liest fest 4 MiB; größere Kernel brauchen ein angepasstes Environment und passen nicht mehr in den DataFlash.
+
+## Watchdog – Ursache der Probe -22 (2026-12-23)
+- Linux: `at91_wdt fffffd40.watchdog: watchdog is disabled` → -22. `WDT_MR` (0xFFFFFD44) = 0x00008000 (WDDIS). Das Register ist nach
+  einem Reset **nur einmal beschreibbar** → Linux kann den Watchdog nicht mehr einschalten.
+- Verursacher: **AT91Bootstrap**, `backup/part_bootstrap.bin` Offset 0x1dc/0x1e0: `mov r3,#0x8000; str r3,[r2,#-699]` (r2 = 0xFFFFFFFF → 0xFFFFFD44).
+  In U-Boot 1.3.4 kein Zugriff gefunden.
+- Reset-Standard wäre 0x3FFF2FFF: Watchdog an, 16 s, Reset. Bootzeiten ab Reset (gemessen, Kernel aus NAND): U-Boot-Banner 0,6 s,
+  Countdown 3,4 s, NAND read 5,6 s, Starting kernel 8,2 s, Kernel startet 12,7 s (XZ-Entpacken ≈ 4,5 s), **WDT-Probe 13,7 s**, Root 14,4 s, Login 19,5 s.
+  Ohne Nachtriggern in U-Boot blieben nur 2,3 s Reserve (Rückfallpfad über DataFlash würde es reißen).
+- Idee: Bootstrap-Befehl bei 0x1e0 durch NOP ersetzen, in `bootcmd` mit `mw.l 0xFFFFFD40 0xA5000001` nachtriggern, Watchdog im DTS aktivieren,
+  BusyBox-`watchdog` als Dienst. Noch nicht umgesetzt (Eingriff in mtd0).
+
+## ✅ Hardware-Watchdog aktiv (2026-12-23 ~19:15)
+- Boot-ROM schaltet den Watchdog nur auf dem SAM-BA-Pfad ab (Datenblatt Kap. 12, Schritt 15); beim normalen Start war es der Bootstrap.
+- **Rettungsweg zuerst gebaut und getestet:** `tools/samba_dataflash.py` (SPI über SAM-BA-Monitor an DBGU, CS als GPIO PC11, je Seite `0x82` + Rücklesen).
+  Im SAM-BA (J1 ab → einschalten → J1 stecken): JEDEC 1f 27 01 00, Bootstrap gelesen = Sicherung; Kopie auf Seiten 8160–8191 (leeres Chipende)
+  geschrieben, verglichen, wieder gelöscht (FF). Lesen 16896 Bytes: 4,5 min mit FTDI-Latenz 16 ms, ~1 min mit `latency_timer` = 1.
+- **Bootstrap:** `flash/bootstrap_wdt.bin` = Original mit NOP (`e1a00000`) bei 0x1e0; nur Seite 0 über SAM-BA geschrieben, ganzer Bereich verglichen.
+  Reset aus dem Monitor: `WFFFFFD00,A5000005#`. Danach in U-Boot `WDT_MR` = 0x3FFF2FFF (läuft).
+- **Environment** `flash/env_wdt.bin` (sha256 8149936d…, 3× zurückgelesen): Nachtriggern (`mw.l 0xFFFFFD40 0xA5000001`) in `bootcmd`,
+  `bootcmd_df`, `netboot`; neu `wdtoff=mw.l 0xFFFFFD44 0x00008000`. `bootcmd` ist 216 Zeichen lang (Grenze vermutl. 256 – nicht verlängern ohne Test).
+- **Linux:** kein Kernel-/DTS-Umbau nötig (Knoten war aktiv). `at91sam9_wdt: enabled (heartbeat=15 sec, nowayout=0)`, `WDT_MR` = 0x1FFF2FFF
+  (von Linux gesetzt: 16 s, Reset, kein Idle-Halt). Dienst `board/overlay/etc/init.d/S15watchdog` (`watchdog -t 5 -T 15`), auf dem Board installiert,
+  `rootfs.ubi` neu gebaut (noch nicht neu aufgespielt – nicht nötig).
+- **Tests:** normaler Neustart ohne Zwischen-Reset; `killall -STOP watchdog` → Reset nach 24,8 s; U-Boot angehalten → Reset nach 12,6 s;
+  `RSTC_SR` danach 0x00010200 (Watchdog-Reset). Log `logs/linux_boot_wdt.txt`.
+- Werkzeuge schalten den Watchdog bei U-Boot-Sitzungen ab (`uboot.wdt_off`): `uboot.py stop`, `netboot.py`, `boot_sd.py`, `boot_nohlt.py`.
+  Von Hand: innerhalb von 16 s `run wdtoff`.
+- Bus Pirate: Vout sieht 3,2 V vom Board, aber IO0/IO1/IO4/IO6 (TDI/TMS/nTRST/nSRST) sind offen (per Pull-up-Test) → JTAG derzeit nicht verkabelt.

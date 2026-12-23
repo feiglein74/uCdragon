@@ -16,6 +16,7 @@ uboot.read_until(s, b'Hit any key', 120, log)
 s.write(b' '); time.sleep(1)
 prompt = uboot.find_prompt(s)
 print('U-Boot-Prompt:', prompt, flush=True)
+uboot.wdt_off(s, prompt)
 
 # 3. bootargs nur im RAM ergänzen
 old = uboot.run(s, 'printenv bootargs', prompt).strip()

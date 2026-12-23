@@ -21,6 +21,7 @@ if '--wait' in sys.argv:
 s.write(b'\x03\r'); time.sleep(1); s.reset_input_buffer()
 
 cmds = [
+    "mw.l 0xFFFFFD44 0x00008000",       # Watchdog für diesen Start aus (sonst Reset nach 16 s)
     "setenv autoload no",
     "dhcp",
     "setenv serverip 10.10.1.178",

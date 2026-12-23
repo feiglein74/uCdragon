@@ -20,6 +20,7 @@ print('warte auf U-Boot-Countdown (ggf. Board einschalten) ...', flush=True)
 uboot.read_until(s, b'Hit any key', 300, log)
 s.write(b' '); time.sleep(1)
 prompt = uboot.find_prompt(s)
+uboot.wdt_off(s, prompt)        # Rettungssystem läuft ohne Watchdog
 uboot.run(s, f'setenv bootargs {BOOTARGS}', prompt)
 for c in sys.argv[2:]:                       # optionale U-Boot-Befehle vor dem Start
     print('===', c); print(uboot.run(s, c, prompt, timeout=120), flush=True)
