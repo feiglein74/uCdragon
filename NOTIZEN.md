@@ -567,4 +567,19 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
   U-Boot weiter. Log `logs/gdb_bp6_uboot.txt`. Auf dem Laptop selbst ist kein ARM-GDB installiert.
 - **Wichtig:** `halt` am U-Boot-Prompt lief ins Leere („Halt timed out“), solange in der OpenOCD-Sitzung noch kein `reset halt`
   gelungen war (auch mit `arm7_9 dbgrq enable`, auch bei 5 kHz). Nach einmal `reset halt` + `resume` klappt `halt` dort sofort.
-  Ursache nicht geklärt. `ucd_connect` macht diesen Schritt jetzt selbst mit.
+  ~~Ursache nicht geklärt.~~ **Geklärt, siehe nächster Abschnitt** (der „reset halt“-Schritt war nur zufällig wirksam).
+
+## OpenOCD über BP6: Verbindungsfehler geklärt, DCC-Downloads (2026-12-23 nachts)
+- **Ursache der unzuverlässigen Halts:** Startet OpenOCD, während Linux im Leerlauf ist, liefert die Scan-Kette Nullen; die erste
+  Untersuchung meldet `Embedded ICE version 0` / `unknown EmbeddedICE version`. Danach funktionieren `halt` und `reset halt` in dieser
+  Sitzung nicht mehr verlässlich – auch nicht nach erneutem `arp_examine`. Startete OpenOCD dagegen, während Boot-ROM/U-Boot liefen
+  (z. B. weil das Board vom vorigen Versuch noch angehalten war), ging alles. Das erklärt sämtliche Fehlversuche des Abends.
+  (Schluss aus dem Muster von ~12 Sitzungen; im OpenOCD-Quelltext nicht nachgelesen.)
+- **Abhilfe in `board/openocd/ucdragon-bp6.cfg`:** eigenes `jtag_init`, das vor der ersten Untersuchung nSRST+nTRST pulst → `Embedded ICE
+  version 6`. `init` startet das Board damit immer neu; ohne Reset: `-c "set UCD_ATTACH 1"` vor `-f` (nur bei laufender CPU, ungetestet).
+  Test aus dem Linux-Leerlauf: `init`, 9 s warten, `halt` → sofort angehalten, ohne vorheriges `reset halt`.
+- Takt nach Reset von 5 auf **3 kHz** gesenkt (Grenze 32768 Hz / 6 = 5,4 kHz), `ucd_reset_halt` mit 3 Versuchen und 8 s Wartezeit.
+  7 von 7 Verbindungen in Folge beim ersten Versuch (die liefen allerdings alle bei arbeitender CPU, siehe oben).
+- **DCC-Downloads** (256 KiB Zufallsdaten nach 0x22000000, 4 MHz, Anfang und Ende zurückgelesen, `crc32` in U-Boot gleich):
+  Standard 16,7 s (15,4 KiB/s) · `fast_memory_access` 16,2 s (15,8) · beides 5,7 s (45,1) · nur `dcc_downloads` 6,0 s (42,8 KiB/s).
+  `verify_image` 0,2 s. → `arm7_9 dcc_downloads enable` steht jetzt in der Konfiguration. Lesen bleibt bei ~16 KiB/s.
