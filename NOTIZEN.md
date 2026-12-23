@@ -527,3 +527,10 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
 - `tools/boot_nohlt.py`: scheiterte zuerst, weil es eine angemeldete Shell voraussetzte (tippte `reboot` in den Login-Prompt) – meldet sich jetzt
   selbst an; danach ok (`/proc/cmdline` mit `nohlt`).
 - Danach normaler Neustart: Watchdog wieder aktiv.
+
+## Reset über Bus Pirate (2026-12-23)
+- BP6 IO6 an Multi-ICE Pin 15 (nSRST), Ruhepegel 3,3 V. `tools/bp_reset.py` (prüft erst den Pegel, dann ~0,3 s Low im DIO-Modus, zurück nach HiZ;
+  `--messen` nur Pegel). Test: `RomBOOT` erscheint, ein Neustart, Login ~20 s später, `RSTC_SR` = 0x00010400 (RSTTYP 4 = User-Reset),
+  Watchdog-Dienst läuft, UBIFS-Recovery sauber. Das Skript braucht ~11 s bis zum Puls (Bus-Pirate-Terminal).
+- Übrige BP-Leitungen: IO0/IO1/IO4 offen, IO2 3,2 V. **IO3 steckte vorher fälschlich auf Pin 15 (nSRST)** statt auf Pin 13 (TDO) – daher die 3,3 V –
+  und ist jetzt abgezogen (Angabe des Benutzers). JTAG ist nicht verkabelt; vor einem JTAG-Test alle Leitungen neu nach Tabelle stecken. `TODO.md` angelegt (alle offenen Punkte).

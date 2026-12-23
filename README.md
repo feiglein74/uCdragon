@@ -13,7 +13,7 @@ Entwicklungsboard **uCdragon YL-9G20-DEV-V1.1** mit Core-Modul **YL-9G20-CORE-V1
 - 7 serielle Schnittstellen, Taster, LEDs, Poti/ADC, Piezo-Summer, Audio-Codec (Ausgang noch stumm)
 
 **Board-Dokumentation mit allen Pinbelegungen: [docs/BOARD.md](docs/BOARD.md)**
-Projektideen: [docs/IDEEN.md](docs/IDEEN.md)
+Offene Punkte: [TODO.md](TODO.md) · Projektideen: [docs/IDEEN.md](docs/IDEEN.md)
 Ausführliches Protokoll aller Schritte, Befunde und Befehle: [NOTIZEN.md](NOTIZEN.md)
 
 ## Verzeichnisse

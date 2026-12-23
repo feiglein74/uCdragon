@@ -363,6 +363,8 @@ TFTP-Server: `sudo atftpd --daemon --no-fork --bind-address 10.10.1.178 --user f
 
 ## Offene Punkte
 
+Die vollständige, gepflegte Liste steht in [`TODO.md`](../TODO.md); hier nur der Hardware-Überblick.
+
 1. **Audio-Ausgang** stumm → Takte/Daten/Ausgänge an U10 mit dem Oszi verfolgen.
 2. **Echtzeituhr**: Backup-Versorgung aus der CR1220 kommt nicht an (Batteriepfad zum Core durchmessen).
 3. **S6**: Leitung endet an J2D Pin 180 ohne CPU-Verbindung – nur per Drahtbrücke an einen freien GPIO nutzbar.
@@ -372,4 +374,4 @@ TFTP-Server: `sudo atftpd --daemon --no-fork --bind-address 10.10.1.178 --user f
 6. **USB**: Host-Buchsen ✓; USB-Device (Gadget) testen; Kernel-Treiber für USB-Seriell/-Netzwerk bei Bedarf ergänzen.
 7. ~~Watchdog~~ ✓ (2026-12-23, siehe „Watchdog“ unter Speicher und Boot).
 8. ~~Kernel im DataFlash~~ ✓ (Sound + 7 UARTs, ohne LEDs, 2026-12-06); offen: RTS1/CTS1 im Device Tree eintragen.
-9. `beep` ins Rootfs-Overlay aufnehmen; absolute Pfade in `board/ucdragon_defconfig` relativ machen.
+9. ~~`beep` im Rootfs, relative Pfade in der Defconfig~~ ✓ (2026-12-23, `board/post-build.sh`).
