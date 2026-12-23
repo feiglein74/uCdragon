@@ -537,3 +537,22 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
 - **JTAG neu verkabelt und geprüft (2026-12-23 ~19:55):** BP6 IO0=TDI(5), IO1=TMS(7), IO2=TCK(9), IO3=TDO(13), IO4=nTRST(3), IO6=nSRST(15),
   Vout=VTref(1). Ruhepegel: TDI 2,9 V, TMS 3,0 V, TCK 3,0 V, nTRST 3,2 V, nSRST 3,3 V; TDO 0 V/hochohmig (folgt dem BP-Pull-up).
   `tools/bp_jtag_idcode.py` bei beschäftigter CPU: **IDCODE 0x0792603F** ✓. Danach BP wieder in HiZ.
+
+## Bus Pirate 6 als OpenOCD-Adapter (CMSIS-DAP), 2026-12-23 abends
+- **Firmware:** eigener Build `feat/uart-tap` + PR #340 (CMSIS-DAP, upstream noch offen), lokaler Zweig `test/uart-tap-pr340` in
+  `~/BusPirate5-firmware`, Abbild `~/bp-builds/bus_pirate6_uarttap8_pr340_20261223.uf2`. Aufgespielt über `$` (Bootloader) + Kopieren aufs Laufwerk.
+  Zurück: `bus_pirate6_uarttap8_20261218.uf2`. UART-Tap in der Kombination nicht getestet.
+- **Verkabelung (fest im CMSIS-DAP-Modus):** IO2 nTRST(3), IO7 TDI(5), IO5 TMS(7), IO6 TCK(9), IO4 TDO(13), IO3 nSRST(15), Vout(1), GND.
+  Ruhepegel gemessen: nTRST 3,2 V, nSRST 3,3 V, TMS/TCK 3,0 V, TDI 2,9 V, TDO 0 V. `tools/bp_reset.py` auf IO3 umgestellt (so noch nicht getestet).
+- **Start:** am BP `binmode` → 9 (CMSIS-DAP), danach keine Taste; `openocd -f board/openocd/ucdragon-bp6.cfg -c init -c ucd_connect`.
+- **Befunde:**
+  - Linux im Leerlauf: Scan-Kette liefert nur Nullen (auch mit Lastschleife auf dem Board), `init` kann die CPU nicht untersuchen →
+    `ucd_connect` (Reset, dann `jtag arp_init` + `arp_examine`, solange Boot-ROM/U-Boot laufen).
+  - `reset halt` hält per Vector Catch bei PC 0 an, meldet bei 5 kHz aber meist „timed out while waiting for target halted“ (Einlesen dauert
+    > 1 s). CPU steht trotzdem → `ucd_reset_halt` wartet mit `wait_halt 5000`. Was wie ein hängendes Board aussah (nur `RomBOOT`), war die
+    angehaltene CPU nach dem Ende von OpenOCD.
+  - Getestet: Halt bei PC 0, Boot-ROM lesen (0x100000: ea000014 …), `WDT_MR` 0x3FFF2FFF, `RSTC_SR` 0x00010401, `step` → PC 0x58,
+    **25 s angehalten ohne Watchdog-Reset**, `resume` → Board startet normal bis Login. Log `logs/openocd_bp6_reset_halt.txt`.
+  - `halt` im laufenden U-Boot (PC 0x23f058d8) und `step` ebenfalls ok.
+  - Jeder Reset durch OpenOCD erscheint auf der Konsole mit zusätzlichen `RomBOOT`-Zeilen (OpenOCD setzt vor dem eigentlichen Reset die Kette zurück).
+- Nicht getestet: GDB, schneller Takt (`ucd_fast`) nach PLL-Start, Anhängen an Linux mit `nohlt`, Flashen über JTAG.

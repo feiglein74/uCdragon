@@ -57,7 +57,8 @@ Stand: 2026-12-23 – Kernel und Root-FS im NAND, Rückfall-Kernel im DataFlash,
 ## Größere Vorhaben
 
 - [ ] **Aktuelles U-Boot** (UBI, eigener Watchdog-Treiber, `saveenv`, MAC änderbar, kein 256-Zeichen-Limit). Rettungsweg ist erprobt.
-- [ ] **OpenOCD-Debugging** (FT2232H oder J-Link; `nohlt` und nSRST sind geklärt).
+- [x] **OpenOCD über Bus Pirate 6** (CMSIS-DAP-Firmware, `board/openocd/ucdragon-bp6.cfg`): `reset halt`, Speicher lesen, Einzelschritt ok (2026-12-23).
+- [ ] OpenOCD weiter: GDB-Sitzung, `ucd_fast` nach PLL-Start, Anhängen an Linux mit `nohlt`, `tools/bp_reset.py` mit IO3 testen.
 - [ ] **Projekt auswählen** aus [docs/IDEEN.md](docs/IDEEN.md) – naheliegend: Konsolen-Server (`ser2net`) mit den 7 seriellen Schnittstellen.
 
 ## Noch nicht getestet (bewusst festgehalten)

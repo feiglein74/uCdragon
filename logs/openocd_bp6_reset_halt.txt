@@ -1,0 +1,44 @@
+Open On-Chip Debugger 0.12.0
+ucd_reset_halt
+Info : Using CMSIS-DAPv2 interface with VID:PID=0x1209:0x7331, serial=6buspirate
+Info : CMSIS-DAP: SWD supported
+Info : CMSIS-DAP: JTAG supported
+Info : CMSIS-DAP: Atomic commands supported
+Info : CMSIS-DAP: Test domain timer supported
+Info : CMSIS-DAP: FW Version = 2.0.0
+Info : CMSIS-DAP: Interface Initialised (JTAG)
+Info : SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 1 TDO = 0 nTRST = 1 nRESET = 1
+Info : CMSIS-DAP: Interface ready
+Info : clock speed 5 kHz
+Info : cmsis-dap JTAG TLR_RESET
+Info : cmsis-dap JTAG TLR_RESET
+Info : JTAG tap: at91sam9g20.cpu tap/device found: 0x0792603f (mfg: 0x01f (Atmel), part: 0x7926, ver: 0x0)
+Info : Embedded ICE version 6
+Info : at91sam9g20.cpu: hardware has 2 breakpoint/watchpoint units
+Info : starting gdb server for at91sam9g20.cpu on 3333
+Info : Listening on port 3333 for gdb connections
+Info : cmsis-dap JTAG TLR_RESET
+Info : cmsis-dap JTAG TLR_RESET
+Info : JTAG tap: at91sam9g20.cpu tap/device found: 0x0792603f (mfg: 0x01f (Atmel), part: 0x7926, ver: 0x0)
+Info : cmsis-dap JTAG TLR_RESET
+Info : cmsis-dap JTAG TLR_RESET
+Info : JTAG tap: at91sam9g20.cpu tap/device found: 0x0792603f (mfg: 0x01f (Atmel), part: 0x7926, ver: 0x0)
+---RESET-HALT
+Info : cmsis-dap JTAG TLR_RESET
+Info : cmsis-dap JTAG TLR_RESET
+Info : JTAG tap: at91sam9g20.cpu tap/device found: 0x0792603f (mfg: 0x01f (Atmel), part: 0x7926, ver: 0x0)
+target halted in ARM state due to breakpoint, current mode: Supervisor
+cpsr: 0x000000d3 pc: 0x00000000
+MMU: disabled, D-Cache: disabled, I-Cache: disabled
+pc (/32): 0x00000000
+0x00100000: ea000014 eafffffe ea000067 eafffffe 
+0xfffffd44: 3fff2fff 
+0xfffffd04: 00010401 
+target halted in ARM state due to breakpoint, current mode: Supervisor
+cpsr: 0x000000d3 pc: 0x00000058
+MMU: disabled, D-Cache: disabled, I-Cache: disabled
+pc (/32): 0x00000058
+---25s-angehalten
+pc (/32): 0x00000058
+---RESUME
+shutdown command invoked

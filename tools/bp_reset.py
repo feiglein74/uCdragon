@@ -1,4 +1,4 @@
-"""Board über nSRST zurücksetzen: Bus Pirate 6, IO6 an Multi-ICE Pin 15, GND an GND.
+"""Board über nSRST zurücksetzen: Bus Pirate 6, IO3 an Multi-ICE Pin 15 (Belegung des CMSIS-DAP-Modus), GND an GND.
 Prüft erst den Ruhepegel (muss High sein), zieht dann ~0,3 s auf Low und lässt wieder los (Eingang, HiZ-Modus).
 Verwendung: bp_reset.py [--messen]   (--messen: nur Pegel anzeigen, kein Reset)
 """
@@ -6,7 +6,7 @@ import os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bplib import BP
 
-PIN = 6
+PIN = 3
 bp = BP()
 bp.sync()
 volts = [l for l in bp.cmd('v', 2.5).split('\n') if 'V' in l and 'GND' in l][-1].split('\t')
