@@ -616,3 +616,19 @@ Am Prompt mit Testvariablen gemessen (`echo`-Befehle, Watchdog aus):
 - Nicht gemessen: eine *gespeicherte* Variable ≥ 256 Zeichen (lässt sich am Prompt nicht eingeben, nur über ein Env-Abbild).
   Im U-Boot-Abbild steht dafür die Meldung `## Command too long!`; die Grenze liegt also vermutlich ebenfalls bei 255.
 - Stand: `bootcmd` 216 Zeichen (Reserve 39), `netboot` 189 Zeichen.
+
+## Environment: `bootcmd` zerlegt, `bootdelay` 1 (2026-12-24)
+
+- Neu `tools/mkenv.py`: baut das Environment-Abbild (CRC32 + `name=wert\0…`, 0x4200 Bytes) aus einer Textdatei, prüft je Wert ≤ 255 Zeichen;
+  `--zeigen` gibt ein Abbild aus. Gegenprobe: `env_wdt.bin` aus seinem eigenen Inhalt bitgleich nachgebaut.
+- `flash/env_split.txt` → `flash/env_split.bin` (sha256 1ea5d3a0…): `bootcmd=run boot_nand; run boot_df`, neu `boot_nand`, `boot_df`
+  (ersetzt `bootcmd_df`), `wdt` (Nachtriggern, statt des ausgeschriebenen `mw.l`), `netboot` mit `run wdt`, `bootdelay=1`. Längster Wert: `netboot` 126 Zeichen.
+- Vorab im RAM getestet: `boot_nand` mit ungültigem Image → „Wrong Image Format“, `run boot_df` läuft danach an, Linux startet aus dem DataFlash.
+  Der Rückfall funktioniert also auch über verschachtelte `run`.
+- mtd1 ← `env_split.bin` per `flashcp`, 3× zurückgelesen; mtd0/mtd2 vorher und nachher unverändert.
+- Neustart ohne Eingriff (`logs/boot_env_split.txt`), Zeiten ab `RomBOOT`: U-Boot-Banner 0,6 s · Countdown 3,4 s · NAND read 4,2 s ·
+  Starting kernel 6,8 s · Kernel startet 11,2 s · Watchdog-Treiber 12,2 s · Root 13,0 s · **Login 18,0 s** (vorher 19,5 s). Ein `RomBOOT`,
+  `WDT_MR` = 0x1FFF2FFF, Watchdog-Dienst läuft.
+- `tools/uboot.py stop` erwischt das 1-s-Fenster weiterhin (3/3).
+- Nicht wiederholt: Rückfall auf den DataFlash-Kernel bei laufendem Watchdog mit dem neuen Environment (Logik im RAM geprüft, Zeiten sind eher kürzer).
+- Auffällig: Zwischen Banner (0,6 s) und Countdown (3,4 s) liegen weiter 2,8 s – das ist die Netzwerk-Initialisierung, nächster Punkt der Startzeit.

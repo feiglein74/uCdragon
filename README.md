@@ -22,7 +22,7 @@ Ausführliches Protokoll aller Schritte, Befunde und Befehle: [NOTIZEN.md](NOTIZ
 |---|---|
 | `board/` | Buildroot-Defconfig, Kernel-/BusyBox-Fragmente, Kernel-Patches `patches/linux/`, Device Tree `dts/ucdragon-yl9g20.dts`, Rootfs-Overlay |
 | `tools/` | Hilfsskripte: SAM-BA-/SPI-/I²C-Sonden, DataFlash-Rettung über SAM-BA (`samba_dataflash.py`), U-Boot-Steuerung, DataFlash-Dump, YMODEM, Netboot, Shell, GPIO-/UART-Tests, Bus Pirate; `tools/src/beep.c` |
-| `flash/` | U-Boot-Environment-Images (aktuell `env_wdt.bin`; älter: `env_nandkernel.bin`, `env_nandroot.bin`, `env_sdboot.bin`, `env_mac.bin`), `bootstrap_wdt.bin` (Bootstrap mit laufendem Watchdog) |
+| `flash/` | U-Boot-Environment-Images (aktuell `env_split.bin`, Quelle `env_split.txt`, Bau mit `tools/mkenv.py`; älter: `env_wdt.bin`, `env_nandkernel.bin`, `env_nandroot.bin`, `env_sdboot.bin`, `env_mac.bin`), `bootstrap_wdt.bin` (Bootstrap mit laufendem Watchdog) |
 | `logs/` | Boot- und U-Boot-Mitschnitte |
 | `backup/` | Beschreibung + Prüfsummen der Original-Firmware (Binärdateien nur lokal) |
 | `docs/BOARD.md` | Board-Dokumentation: Bauteile, Jumper, Anschlüsse, Pinbelegungen |

@@ -11,13 +11,13 @@ Stand: 2026-12-23 – Kernel und Root-FS im NAND, Rückfall-Kernel im DataFlash,
       (Dropbear ohne Passwort-Login, Passwort für die serielle Konsole überdenken). Overlay ändern, Root-Abbild neu aufspielen.
 - [ ] **Root schreibgeschützt:** `/` nur lesbar einhängen, eigenes kleines UBI-Volume für Veränderliches
       (SSH-Host-Schlüssel, `/var/lib`, Shell-Verlauf). Dann ist nach Watchdog-Reset/Stromausfall nichts zu reparieren.
-- [ ] **Startzeit** (19,5 s bis Login; Messwerte in `NOTIZEN.md`, Abschnitt Watchdog):
-  - [ ] `bootdelay` 3 → 1 (−2 s)
+- [ ] **Startzeit** (18,0 s bis Login; Messwerte in `NOTIZEN.md`, Abschnitt Watchdog):
+  - [x] `bootdelay` 3 → 1 (2026-12-24): Login nach 18,0 s statt 19,5 s
   - [ ] Netzwerk-Initialisierung in U-Boot beim normalen Start vermeiden (≈ −3 s) – prüfen, ob das ohne neues U-Boot geht
   - [ ] `nand read` nur so viel wie nötig statt fest 4 MiB
   - [ ] Kernel-Entpacken (XZ, 4,5 s): nur anfassen, wenn der Kernel trotzdem in den DataFlash passt (max. 4055040 Bytes)
 - [x] **Länge von `bootcmd` geklärt** (2026-12-24): Grenze 255 Zeichen je Zeile, 256 getippte Zeichen hängen U-Boot auf.
-      `bootcmd` hat 216 → vor der nächsten Erweiterung in Teilvariablen zerlegen (`bootcmd=run boot_nand; run boot_df`).
+      `bootcmd` ist seitdem zerlegt (`run boot_nand; run boot_df`, 26 Zeichen).
 
 ## Rettung und Werkzeuge
 

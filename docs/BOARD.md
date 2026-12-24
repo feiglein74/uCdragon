@@ -299,10 +299,12 @@ LOUT 12, ROUT 13, AVDD 14, VMID 16, MODE 21 (0 V = I²C), CSB 22 (High → 0x1b)
 
 **U-Boot-Environment** (aktuell):
 ```
-bootcmd=K; nand read 0x22000000 0 0x400000; K; bootm 0x22000000; K; cp.b 0xD0042000 0x22000000 0x3DE000; K; bootm 0x22000000
-     (K = mw.l 0xFFFFFD40 0xA5000001 – Watchdog nachtriggern)
-bootcmd_df=K; cp.b 0xD0042000 0x22000000 0x3DE000; K; bootm 0x22000000
+bootcmd=run boot_nand; run boot_df
+boot_nand=run wdt; nand read 0x22000000 0 0x400000; run wdt; bootm 0x22000000
+boot_df=run wdt; cp.b 0xD0042000 0x22000000 0x3DE000; run wdt; bootm 0x22000000
+wdt=mw.l 0xFFFFFD40 0xA5000001        (Watchdog nachtriggern)
 wdtoff=mw.l 0xFFFFFD44 0x00008000
+bootdelay=1
 bootargs=console=ttyS0,115200 ubi.mtd=rootfs root=ubi0:rootfs rootfstype=ubifs rw
 bootargs_sd=console=ttyS0,115200 root=/dev/mmcblk0p1 rootwait rw
 netboot=setenv autoload no; dhcp; setenv serverip 10.10.1.178; tftpboot 22000000 uImage-ucd; bootm 22000000
@@ -320,7 +322,7 @@ U-Boot 1.3.4 lässt `ethaddr` nicht ändern → Environment direkt in den DataFl
 
 Scheitert `bootm` mit dem NAND-Kernel (Prüfsumme), läuft `bootcmd` weiter und startet den Kernel aus dem DataFlash (getestet 2026-12-23).
 Start von der SD-Karte (Rettungssystem): `tools/boot_sd.py` bzw. am U-Boot-Prompt `setenv bootargs ${bootargs_sd}; boot`.
-Environment-Abbild: `flash/env_wdt.bin` (Vorgänger: `env_nandkernel.bin`, `env_nandroot.bin`, `env_sdboot.bin`).
+Environment-Abbild: `flash/env_split.bin`, gebaut mit `tools/mkenv.py` aus `flash/env_split.txt` (Vorgänger: `env_wdt.bin`, `env_nandkernel.bin`, `env_nandroot.bin`, `env_sdboot.bin`).
 
 **Watchdog** (seit 2026-12-23): Der Original-Bootstrap schaltete ihn ab (`WDT_MR` ist je Reset nur einmal beschreibbar, Linux kam zu spät).
 Im DataFlash liegt jetzt `flash/bootstrap_wdt.bin` (4 Bytes bei 0x1e0 durch NOP ersetzt; Original: `backup/part_bootstrap.bin`).

@@ -1,0 +1,18 @@
+# U-Boot-Environment uCdragon, Stand 2026-12-24: bootcmd in Teilvariablen zerlegt, bootdelay 1.
+# Bauen: tools/mkenv.py flash/env_split.txt flash/env_split.bin
+bootcmd=run boot_nand; run boot_df
+boot_nand=run wdt; nand read 0x22000000 0 0x400000; run wdt; bootm 0x22000000
+boot_df=run wdt; cp.b 0xD0042000 0x22000000 0x3DE000; run wdt; bootm 0x22000000
+wdt=mw.l 0xFFFFFD40 0xA5000001
+wdtoff=mw.l 0xFFFFFD44 0x00008000
+bootdelay=1
+baudrate=115200
+stdin=serial
+stdout=serial
+stderr=serial
+ethact=macb0
+ethaddr=02:9a:20:00:00:01
+bootargs=console=ttyS0,115200 ubi.mtd=rootfs root=ubi0:rootfs rootfstype=ubifs rw
+bootargs_sd=console=ttyS0,115200 root=/dev/mmcblk0p1 rootwait rw
+netboot=setenv autoload no; run wdt; dhcp; run wdt; setenv serverip 10.10.1.178; tftpboot 22000000 uImage-ucd; run wdt; bootm 22000000
+bootargs_old=mem=64m console=ttyS0,115200 root=/dev/mtdblock1
