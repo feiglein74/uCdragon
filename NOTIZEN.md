@@ -599,3 +599,20 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
   Aus dem CMSIS-DAP-Binärmodus scheiterte es zuerst (`/dev/ttyACM0` fehlt): Beim Verlassen des Binärmodus meldet sich der BP am USB neu an
   (Kernel-Log: disconnect + neu). Skript wartet das jetzt ab → aus dem CMSIS-DAP-Modus: Reset nach 15,9 s, ok. Der BP steht danach in HiZ;
   für OpenOCD wieder `binmode` → 9.
+
+## U-Boot 1.3.4: Länge von Befehlszeilen ausgemessen (2026-12-24)
+
+Am Prompt mit Testvariablen gemessen (`echo`-Befehle, Watchdog aus):
+
+- **Getippte Zeile: höchstens 255 Zeichen** (`CFG_CBSIZE` = 256). 100 … 255 Zeichen werden vollständig übernommen
+  (`setenv t` + 246 Zeichen gespeichert). **Bei 256 Zeichen hängt U-Boot nach Enter** – keine Fehlermeldung, kein Prompt, zweimal
+  reproduziert (300 und 256 Zeichen). Da der Watchdog am Prompt abgeschaltet ist, hilft nur ein Reset (`tools/bp_reset.py`).
+  → Skripte dürfen nie Zeilen ≥ 256 Zeichen senden.
+- **`run` mit einem Befehl von 200/240/244 Zeichen:** läuft vollständig durch.
+- **Variablen-Ersetzung:** jeder Einzelbefehl (zwischen `;`) wird nach dem Ersetzen **stillschweigend auf 255 Zeichen gekürzt**
+  (`echo ${x}${x}${x}` mit 100 Zeichen je `x` gibt 250 statt 300 aus), die folgenden Befehle laufen weiter. Kein Absturz.
+- **Verkettung:** `run a; run b` und `run a b` mit je 200+ Zeichen funktionieren. Das ist der Ausweg, wenn `bootcmd` wächst:
+  in Teilvariablen zerlegen (`bootcmd=run boot_nand; run boot_df`).
+- Nicht gemessen: eine *gespeicherte* Variable ≥ 256 Zeichen (lässt sich am Prompt nicht eingeben, nur über ein Env-Abbild).
+  Im U-Boot-Abbild steht dafür die Meldung `## Command too long!`; die Grenze liegt also vermutlich ebenfalls bei 255.
+- Stand: `bootcmd` 216 Zeichen (Reserve 39), `netboot` 189 Zeichen.

@@ -16,8 +16,8 @@ Stand: 2026-12-23 – Kernel und Root-FS im NAND, Rückfall-Kernel im DataFlash,
   - [ ] Netzwerk-Initialisierung in U-Boot beim normalen Start vermeiden (≈ −3 s) – prüfen, ob das ohne neues U-Boot geht
   - [ ] `nand read` nur so viel wie nötig statt fest 4 MiB
   - [ ] Kernel-Entpacken (XZ, 4,5 s): nur anfassen, wenn der Kernel trotzdem in den DataFlash passt (max. 4055040 Bytes)
-- [ ] **Länge von `bootcmd` klären:** aktuell 216 Zeichen, Grenze des U-Boot 1.3.4 vermutlich 256 (`CFG_CBSIZE`) – am Prompt
-      mit einer Testvariable ausmessen, bevor der Befehl wächst.
+- [x] **Länge von `bootcmd` geklärt** (2026-12-24): Grenze 255 Zeichen je Zeile, 256 getippte Zeichen hängen U-Boot auf.
+      `bootcmd` hat 216 → vor der nächsten Erweiterung in Teilvariablen zerlegen (`bootcmd=run boot_nand; run boot_df`).
 
 ## Rettung und Werkzeuge
 
@@ -29,7 +29,8 @@ Stand: 2026-12-23 – Kernel und Root-FS im NAND, Rückfall-Kernel im DataFlash,
 - [ ] `tools/samba_dataflash.py`: FTDI-Latenz selbst prüfen/hinweisen (`latency_timer` = 1 macht es ~10× schneller).
 - [ ] `tools/write_nand_rootfs.sh` noch einmal komplett durchlaufen lassen (der Host-Schlüssel-Schritt wurde nach dem ersten Lauf korrigiert
       und seitdem nur von Hand ausgeführt).
-- [x] Bus Pirate: **nSRST** (Multi-ICE Pin 15) an IO6 + GND → Reset aus der Ferne: `tools/bp_reset.py` (2026-12-23). JTAG komplett verkabelt und per IDCODE geprüft.
+- [x] Bus Pirate: **nSRST** (Multi-ICE Pin 15) an IO3 + GND (zuerst IO6) → Reset aus der Ferne: `tools/bp_reset.py` (2026-12-23). JTAG komplett verkabelt und per IDCODE geprüft.
+- [ ] `tools/uboot.py`: Zeilen ≥ 256 Zeichen ablehnen (U-Boot hängt sonst ohne Meldung, siehe `NOTIZEN.md` 2026-12-24).
 - [ ] `tools/samba_probe.py`, `spi_probe.py`, `twi_probe.py`: Port als Parameter (laufen auch über DEBUG `/dev/ttyUSB0`, nicht nur USB).
 - [ ] Jumper J1: neuen Jumper mit strammer Feder besorgen (Kontaktproblem am 2026-12-23).
 
