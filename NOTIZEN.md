@@ -595,3 +595,7 @@ LEDs flackern jetzt bei Datenverkehr, D3-Heartbeat entfällt).
 - **Anhängen ohne Reset** (`-c "set UCD_ATTACH 1"` vor `-f`, Linux mit `nohlt` über `tools/boot_nohlt.py`): `Embedded ICE version 6`,
   10/10 × `halt` (PC 0xc05eef7c–0xc05eefa8, Leerlaufschleife), 16 KiB Kernelcode ab 0xc0008000 bei 4 MHz gelesen = md5 des auf dem
   Board über `/dev/mem` gelesenen Bereichs, `mdw phys 0x20008000` = e321f0d3 (= `devmem`), `resume`, danach SSH jedes Mal erreichbar.
+- **`tools/bp_reset.py` mit IO3 getestet (2026-12-23):** aus HiZ: Reset nach 11,4 s, ein `RomBOOT`, `RSTC_SR` 0x00010400 (User-Reset).
+  Aus dem CMSIS-DAP-Binärmodus scheiterte es zuerst (`/dev/ttyACM0` fehlt): Beim Verlassen des Binärmodus meldet sich der BP am USB neu an
+  (Kernel-Log: disconnect + neu). Skript wartet das jetzt ab → aus dem CMSIS-DAP-Modus: Reset nach 15,9 s, ok. Der BP steht danach in HiZ;
+  für OpenOCD wieder `binmode` → 9.
